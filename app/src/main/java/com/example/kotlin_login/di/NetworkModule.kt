@@ -1,5 +1,7 @@
 package com.example.kotlin_login.di
 
+import com.example.kotlin_login.BuildConfig
+import com.example.kotlin_login.core.jwt.SessionTokenHolder
 import com.example.kotlin_login.data.datasource.SyncPassRemoteDataSource
 import com.example.kotlin_login.data.datasource.SyncPassRemoteDataSourceImpl
 import com.example.kotlin_login.data.remote.SyncPassApiService
@@ -20,7 +22,11 @@ object NetworkModule {
 
     private val okHttpClientInstance: OkHttpClient by lazy {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = if (BuildConfig.DEBUG)
+                HttpLoggingInterceptor.Level.HEADERS
+            else
+                HttpLoggingInterceptor.Level.NONE
+            redactHeader("Authorization")
         }
 
         OkHttpClient.Builder()
@@ -28,11 +34,13 @@ object NetworkModule {
             .readTimeout(10, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS)
             .addInterceptor { chain ->
-                val request = chain.request().newBuilder()
+                val builder = chain.request().newBuilder()
                     .addHeader("Accept", "application/json")
                     .addHeader("Content-Type", "application/json")
-                    .build()
-                chain.proceed(request)
+                SessionTokenHolder.bearerOrNull()?.let { bearer ->
+                    builder.header("Authorization", bearer)
+                }
+                chain.proceed(builder.build())
             }
             .addInterceptor(loggingInterceptor)
             .build()

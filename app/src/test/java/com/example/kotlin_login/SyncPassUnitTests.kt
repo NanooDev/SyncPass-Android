@@ -368,6 +368,12 @@ class SyncPassUnitTests {
         assertTrue(realJwtRes.isSuccess)
         assertEquals("test@duocuc.cl", realJwtRes.getOrNull()?.username)
 
+        com.example.kotlin_login.core.jwt.SessionTokenHolder.accessToken = "DEMO_volunteer"
+        assertTrue(com.example.kotlin_login.core.jwt.SessionTokenHolder.bearerOrNull() == null)
+        com.example.kotlin_login.core.jwt.SessionTokenHolder.accessToken = "header.$encodedPayload.sig"
+        assertEquals("Bearer header.$encodedPayload.sig", com.example.kotlin_login.core.jwt.SessionTokenHolder.bearerOrNull())
+        com.example.kotlin_login.core.jwt.SessionTokenHolder.accessToken = null
+
         // HomeViewModel & Factory
         val homeVm = HomeViewModelFactory("DEMO_volunteer").create(HomeViewModel::class.java)
         assertEquals("voluntario.estudiante@duocuc.cl", homeVm.uiState.value.user?.username)

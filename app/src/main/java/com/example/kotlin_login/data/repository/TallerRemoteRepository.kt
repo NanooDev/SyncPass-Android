@@ -1,5 +1,6 @@
 package com.example.kotlin_login.data.repository
 
+import com.example.kotlin_login.core.jwt.SessionTokenHolder
 import com.example.kotlin_login.domain.model.TallerEvento
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,6 +32,13 @@ object TallerRemoteRepository {
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(8, TimeUnit.SECONDS)
         .writeTimeout(8, TimeUnit.SECONDS)
+        .addInterceptor { chain ->
+            val builder = chain.request().newBuilder()
+            SessionTokenHolder.bearerOrNull()?.let { bearer ->
+                builder.header("Authorization", bearer)
+            }
+            chain.proceed(builder.build())
+        }
         .build()
 
     val initialTalleres = listOf(

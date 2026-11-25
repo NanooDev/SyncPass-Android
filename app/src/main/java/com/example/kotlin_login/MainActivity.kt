@@ -25,6 +25,7 @@ import com.cognitoauth.CognitoAuthManager
 import com.cognitoauth.CognitoAuthViewModel
 import com.example.kotlin_login.core.config.CognitoAppConfig
 import com.example.kotlin_login.core.jwt.JwtDecoder
+import com.example.kotlin_login.core.jwt.SessionTokenHolder
 import com.example.kotlin_login.feature.notificaciones.NotificationService
 import com.example.kotlin_login.ui.navigation.AppNavHost
 import com.example.kotlin_login.ui.navigation.AppScreen
@@ -83,9 +84,10 @@ class MainActivity : ComponentActivity() {
                 var token: String? by rememberSaveable { mutableStateOf<String?>(null) }
                 val cognitoState by cognitoVm.uiState.collectAsState()
 
-                // Sincronizar servicio en segundo plano de notificaciones push ntfy.sh
+                // Sincronizar token en memoria HTTP y servicio ntfy.sh
                 LaunchedEffect(token) {
                     val currentToken = token
+                    SessionTokenHolder.accessToken = currentToken
                     if (!currentToken.isNullOrBlank()) {
                         val sessionUser = JwtDecoder.decode(currentToken).getOrNull()
                         val email = sessionUser?.username?.takeUnless { it.isBlank() }
@@ -142,6 +144,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onLogout = {
                         NotificationService.stop(this@MainActivity)
+                        SessionTokenHolder.accessToken = null
                         token = null
                         if (cognitoState.tokens != null) {
                             cognitoVm.startLogout()
