@@ -16,3 +16,8 @@ build/
 .cxx
 local.properties
 .env
+/app/keystore/*.jks
+/app/keystore/*.properties
+/app/outputs/
+*.apks
+bundletool.jar

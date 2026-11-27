@@ -42,7 +42,7 @@ app/src/main/java/com/example/kotlin_login/
 Estructura estándar de especificación y arquitectura del proyecto:
 
 - [**`AGENTS.md`**](./AGENTS.md) y [**`AGENT.md`**](./AGENT.md): Contexto portátil para agentes IA, reglas estrictas, comandos y bitácora de prompts.
-- [**`FIRMAR_CON_IA.md`**](./FIRMAR_CON_IA.md): Guía paso a paso e instrucciones IA para generar y verificar el AAB firmado (`bundleRelease`).
+- [**`FIRMAR_CON_IA.md`**](./FIRMAR_CON_IA.md) y [**`docs/GUIA_FIRMADO_AAB.md`**](./docs/GUIA_FIRMADO_AAB.md): Guía e historial verificado de firma AAB (`bundleRelease` + `universal.apk`).
 - [**`docs/01_SCOPE_AND_REQUIREMENTS.md`**](./docs/01_SCOPE_AND_REQUIREMENTS.md): Alcance (*In-Scope / Out-of-Scope*), Requerimientos Funcionales y No Funcionales.
 - [**`docs/02_BUSINESS_RULES.md`**](./docs/02_BUSINESS_RULES.md): Reglas de negocio, validaciones de formulario, geocerca y seguridad JWT.
 - [**`docs/03_USE_CASES_AND_FLOWS.md`**](./docs/03_USE_CASES_AND_FLOWS.md): Casos de uso principales y casos borde (*offline/red*).
