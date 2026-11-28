@@ -20,7 +20,7 @@ Registro verificable de generación y firma del Android App Bundle (`app-release
   `F0:1E:11:10:07:BE:F4:F0:3E:DF:A1:2B:50:CB:E4:0B:62:63:BE:E9:4D:A6:D1:DC:0A:37:FC:C0:0E:E6:BB:BA`
 
 ## Artefactos Locales Generados (No Versionados)
-- **AAB firmado para Google Play:** `app/build/outputs/bundle/release/app-release.aab` (`14.125.622` bytes — verificado con `jarsigner -verify`: `jar verified.` y `keytool -printcert -jarfile`).
+- **AAB firmado para Google Play:** `app/build/outputs/bundle/release/app-release.aab` (`14.126.171` bytes — verificado con `jarsigner -verify`: `jar verified.` y `keytool -printcert -jarfile`).
 - **APK Universal de prueba:** `app/outputs/universal.apk` (`14.610.775` bytes — generado con `bundletool-all-1.18.3.jar --mode=universal` y verificado con `apksigner verify --print-certs`).
 - **Keystore y credenciales:** `app/keystore/upload-keystore.jks` y `app/keystore/upload-keystore.properties` (contraseñas aleatorias de 24 bytes fuera de Git).
 

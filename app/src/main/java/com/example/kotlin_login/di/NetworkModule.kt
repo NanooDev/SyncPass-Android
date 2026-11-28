@@ -1,6 +1,7 @@
 package com.example.kotlin_login.di
 
 import com.example.kotlin_login.BuildConfig
+import com.example.kotlin_login.core.config.AppConfig
 import com.example.kotlin_login.core.jwt.SessionTokenHolder
 import com.example.kotlin_login.data.datasource.SyncPassRemoteDataSource
 import com.example.kotlin_login.data.datasource.SyncPassRemoteDataSourceImpl
@@ -48,7 +49,7 @@ object NetworkModule {
 
     private val retrofitInstance: Retrofit by lazy {
         Retrofit.Builder()
-            .baseUrl(PRODUCTION_BASE_URL)
+            .baseUrl(AppConfig.apiBaseUrl)
             .client(provideOkHttpClient())
             .addConverterFactory(GsonConverterFactory.create())
             .build()

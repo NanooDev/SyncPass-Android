@@ -92,8 +92,10 @@ class AppDatabase : RoomDatabaseContract(), SyncPassDao {
     override suspend fun getAllTalleres(): List<TallerEntity> = talleresStore.toList()
 
     override suspend fun upsertTalleres(items: List<TallerEntity>) {
+        // Conserva talleres locales pendientes (sincronizado = false) antes de fusionar datos remotos
+        val pendingLocal = talleresStore.filter { !it.sincronizado && items.none { rem -> rem.id == it.id } }
         talleresStore.clear()
-        talleresStore.addAll(items)
+        talleresStore.addAll(pendingLocal + items)
     }
 
     override suspend fun upsertTaller(item: TallerEntity) {

@@ -18,9 +18,9 @@ class AuthRepository(private val api: AuthApiService) {
             return remoteResult
         }
 
-        // Nunca conceder acceso DEMO si el servidor rechazó explícitamente las credenciales (400/401/403)
+        // Nunca conceder acceso DEMO si el servidor respondió con rechazo HTTP (4xx/5xx)
         val err = remoteResult.exceptionOrNull()
-        if (err is HttpException && err.code() in listOf(400, 401, 403)) {
+        if (err is HttpException) {
             return Result.failure(IllegalStateException("Credenciales rechazadas por el servidor (HTTP ${err.code()})."))
         }
 
