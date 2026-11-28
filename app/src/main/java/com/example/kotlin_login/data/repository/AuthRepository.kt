@@ -6,6 +6,8 @@ import com.example.kotlin_login.data.remote.LoginRequest
 import com.example.kotlin_login.data.remote.LoginResponse
 import com.example.kotlin_login.data.remote.UserDto
 
+import retrofit2.HttpException
+
 class AuthRepository(private val api: AuthApiService) {
     suspend fun login(username: String, password: String): Result<LoginResponse> {
         val cleanUser = username.trim()
@@ -14,6 +16,12 @@ class AuthRepository(private val api: AuthApiService) {
         }
         if (remoteResult.isSuccess) {
             return remoteResult
+        }
+
+        // Nunca conceder acceso DEMO si el servidor rechazó explícitamente las credenciales (400/401/403)
+        val err = remoteResult.exceptionOrNull()
+        if (err is HttpException && err.code() in listOf(400, 401, 403)) {
+            return Result.failure(IllegalStateException("Credenciales rechazadas por el servidor (HTTP ${err.code()})."))
         }
 
         // Respaldo institucional basado en el rol del usuario cuando la instancia EC2 está detenida

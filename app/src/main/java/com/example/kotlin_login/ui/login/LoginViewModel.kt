@@ -92,16 +92,26 @@ class LoginViewModel(
                         )
                     }
                 }
-                .onFailure {
-                    // Fallback resiliente Offline-First / Local para que el login y registro funcionen sin depender de EC2
-                    val resolvedRole = resolveRoleFromInput(current.username, current.selectedRoleSlug)
-                    val token = JwtDecoder.createDemoToken(resolvedRole)
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isSuccess = true,
-                            authToken = token
-                        )
+                .onFailure { err ->
+                    if (err.message?.contains("Credenciales rechazadas", ignoreCase = true) == true) {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                isSuccess = false,
+                                loginError = err.message ?: "Correo o contraseña incorrectos."
+                            )
+                        }
+                    } else {
+                        // Fallback resiliente Offline-First / Local solo ante falta de conectividad
+                        val resolvedRole = resolveRoleFromInput(current.username, current.selectedRoleSlug)
+                        val token = JwtDecoder.createDemoToken(resolvedRole)
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                isSuccess = true,
+                                authToken = token
+                            )
+                        }
                     }
                 }
         }

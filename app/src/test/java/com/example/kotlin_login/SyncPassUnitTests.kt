@@ -412,6 +412,23 @@ class SyncPassUnitTests {
         assertTrue(regVm.uiState.value.isSuccess)
         assertEquals("DEMO_volunteer", regVm.uiState.value.authToken)
 
+        // Test rechazo HTTP 401: NO concede sesion DEMO cuando el servidor rechaza credenciales
+        val rejectedAuthApi = object : AuthApiService {
+            override suspend fun login(body: LoginRequest): LoginResponse =
+                throw retrofit2.HttpException(
+                    retrofit2.Response.error<LoginResponse>(
+                        401,
+                        okhttp3.ResponseBody.create(null, "Unauthorized")
+                    )
+                )
+        }
+        val rejectedVm = LoginViewModel(AuthRepository(rejectedAuthApi))
+        rejectedVm.onUsernameChange("voluntario@duocuc.cl")
+        rejectedVm.onPasswordChange("wrongpass")
+        rejectedVm.onLoginClick()
+        assertFalse(rejectedVm.uiState.value.isSuccess)
+        assertNotNull(rejectedVm.uiState.value.loginError)
+
         // Domain Models, UserRole, Configs & DI Modules
         val proyecto = ProyectoComunitario("P1", "Titulo", "Desc", "Tech", "UV1", 50, "activo")
         assertEquals("P1", proyecto.id)

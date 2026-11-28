@@ -76,6 +76,9 @@ class SyncPassRepositoryImpl(
                 if (list.isNotEmpty()) {
                     localDataSource.saveTalleres(list.map { it.toEntity() })
                 }
+            }.onFailure {
+                // Si el backend rechaza o cae la conexión, el taller permanece pendiente de sincronización local
+                localDataSource.saveTaller(localEntity.copy(sincronizado = false))
             }
         }
         return localDataSource.getTalleres().map { it.toDomain() }
@@ -172,9 +175,8 @@ class SyncPassRepositoryImpl(
         val pending = localDataSource.getPendingAsistencias()
         if (pending.isEmpty()) return 0
 
-        runCatching {
-            remoteDataSource.syncAsistencias(pending.map { it.toRemoteDto() })
-        }
+        // Solo se marcan sincronizados tras respuesta exitosa del servidor (evita falsos positivos Offline-First)
+        remoteDataSource.syncAsistencias(pending.map { it.toRemoteDto() })
         val ids = pending.map { it.id }
         localDataSource.markAsistenciasSynced(ids)
         return ids.size
@@ -228,6 +230,7 @@ class SyncPassRepositoryImpl(
         val pending = localDataSource.getPendingEncuestas()
         if (pending.isEmpty()) return 0
 
+        val syncedIds = mutableListOf<String>()
         pending.forEach { entity ->
             runCatching {
                 remoteDataSource.submitEncuesta(
@@ -241,11 +244,14 @@ class SyncPassRepositoryImpl(
                         deviceId = entity.deviceId
                     )
                 )
+            }.onSuccess {
+                syncedIds.add(entity.id)
             }
         }
-        val ids = pending.map { it.id }
-        localDataSource.markEncuestasSynced(ids)
-        return ids.size
+        if (syncedIds.isNotEmpty()) {
+            localDataSource.markEncuestasSynced(syncedIds)
+        }
+        return syncedIds.size
     }
 
     override suspend fun getUsuarios(): List<RemoteUserItem> {

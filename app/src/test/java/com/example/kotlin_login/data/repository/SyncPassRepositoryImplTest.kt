@@ -71,4 +71,27 @@ class SyncPassRepositoryImplTest {
         assertEquals("Taller Guardado en Room", result.first().nombre)
         assertFalse(result.first().sincronizado)
     }
+
+    @Test
+    fun `test 8 - syncPendingAsistencias no marca sincronizados los registros si falla RemoteDataSource`() = runTest {
+        repository.registrarAsistencia(
+            tallerId = "T-OFF-1",
+            rutOrCode = "BEN-90001",
+            nombreBeneficiario = "Vecino Prueba",
+            metodo = "QR",
+            latitud = -33.5012,
+            longitud = -70.6890,
+            distanciaMetros = 15,
+            estadoValidacion = "valido",
+            isOffline = true
+        )
+        assertEquals(1, repository.getPendingAsistenciasCount())
+
+        fakeRemoteDataSource.shouldFail = true
+        val syncResult = runCatching { repository.syncPendingAsistencias() }
+
+        assertTrue(syncResult.isFailure)
+        assertEquals(1, repository.getPendingAsistenciasCount())
+        assertFalse(fakeLocalDataSource.asistencias.first().sincronizado)
+    }
 }
