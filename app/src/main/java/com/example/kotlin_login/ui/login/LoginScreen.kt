@@ -81,7 +81,6 @@ fun LoginScreen(
     LaunchedEffect(state.loginError) {
         state.loginError?.let {
             snackbar.showSnackbar(it)
-            viewModel.onErrorShown()
         }
     }
 
@@ -249,10 +248,18 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Perfil de acceso",
+                    text = if (state.isRegisterMode) "Perfil solicitado" else "Perfil de acceso",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (state.isRegisterMode) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Toda cuenta nueva inicia como Beneficiario; un Administrador aprueba roles operativos.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
 
                 val roleOptions = listOf(
@@ -296,6 +303,34 @@ fun LoginScreen(
                             }
                         }
                     }
+                }
+
+                state.infoMessage?.let { msg ->
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SyncPassEmeraldDark,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(SyncPassEmeraldDark.copy(alpha = 0.12f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                }
+
+                state.loginError?.let { errMsg ->
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = errMsg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.10f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))

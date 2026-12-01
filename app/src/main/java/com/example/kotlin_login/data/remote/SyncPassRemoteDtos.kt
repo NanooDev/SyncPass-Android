@@ -20,6 +20,7 @@ data class TallerRemoteDto(
 )
 
 data class CreateTallerRequestDto(
+    @SerializedName("id") val id: String? = null,
     @SerializedName("name") val nombre: String,
     @SerializedName("location") val lugar: String,
     @SerializedName("date") val fechaHora: String,

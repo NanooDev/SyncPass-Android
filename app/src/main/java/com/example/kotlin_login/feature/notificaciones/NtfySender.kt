@@ -1,6 +1,7 @@
 package com.example.kotlin_login.feature.notificaciones
 
 import com.example.kotlin_login.BuildConfig
+import com.example.kotlin_login.core.jwt.SessionTokenHolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -8,14 +9,19 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 
 /**
  * Utilidad para publicar notificaciones push directamente en ntfy.sh
- * o a traves del endpoint BFF de Spring Boot (/api/notificar).
+ * o a traves del endpoint BFF (/api/notificar).
  */
 object NtfySender {
 
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .writeTimeout(8, TimeUnit.SECONDS)
+        .build()
 
     /**
      * Envia la notificacion directamente a ntfy.sh usando el topico derivado.
@@ -48,15 +54,17 @@ object NtfySender {
     }
 
     /**
-     * Envia la notificacion a traves del backend BFF de Spring Boot (/api/notificar).
+     * Envia la notificacion a traves del backend autenticado (/api/notificar).
      */
     suspend fun sendPushNotificationViaBff(
         email: String,
         title: String,
         message: String,
-        priority: Int = 4
+        priority: String = "high"
     ): Result<Boolean> = withContext(Dispatchers.IO) {
         runCatching {
+            val bearer = SessionTokenHolder.bearerOrNull()
+                ?: throw IllegalStateException("Se requiere sesión autenticada JWT para usar /api/notificar")
             val url = "${BuildConfig.API_BASE_URL.trimEnd('/')}/api/notificar"
             val json = JSONObject().apply {
                 put("email", email)
@@ -68,12 +76,14 @@ object NtfySender {
             val body = json.toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull())
             val request = Request.Builder()
                 .url(url)
+                .header("Authorization", bearer)
                 .post(body)
                 .build()
 
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    throw IllegalStateException("Error BFF HTTP ${response.code}: ${response.message}")
+                    val errBody = response.body?.string().orEmpty()
+                    throw IllegalStateException("Error /api/notificar HTTP ${response.code}: $errBody")
                 }
                 true
             }

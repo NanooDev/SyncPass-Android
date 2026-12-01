@@ -105,20 +105,36 @@ class DocenteViewModel(
         }
 
         viewModelScope.launch {
-            val updated = repository.createTaller(
-                nombre = nombre,
-                lugar = lugar,
-                fechaHora = fecha,
-                cuposMaximos = cupos,
-                isOffline = false
-            )
-            _uiState.update {
-                it.copy(
-                    talleres = updated,
-                    selectedTaller = updated.firstOrNull(),
-                    isSyncing = false,
-                    statusMessage = "Taller \"$nombre\" guardado en Room local y PostgreSQL (Supabase)."
+            runCatching {
+                repository.createTaller(
+                    nombre = nombre,
+                    lugar = lugar,
+                    fechaHora = fecha,
+                    cuposMaximos = cupos,
+                    isOffline = false
                 )
+            }.onSuccess { updated ->
+                val created = updated.firstOrNull { it.nombre == nombre } ?: updated.firstOrNull()
+                val msg = if (created?.sincronizado == true) {
+                    "Taller \"$nombre\" guardado en Room local y PostgreSQL (Supabase)."
+                } else {
+                    "Taller \"$nombre\" guardado en Room local (pendiente de sincronizar en la nube)."
+                }
+                _uiState.update {
+                    it.copy(
+                        talleres = updated,
+                        selectedTaller = created,
+                        isSyncing = false,
+                        statusMessage = msg
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isSyncing = false,
+                        statusMessage = "Error al crear taller: ${err.message ?: "Error inesperado"}"
+                    )
+                }
             }
         }
     }
@@ -126,14 +142,24 @@ class DocenteViewModel(
     fun onDeleteTaller(tallerId: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isSyncing = true) }
-            val updated = repository.deleteTaller(tallerId)
-            _uiState.update {
-                it.copy(
-                    talleres = updated,
-                    selectedTaller = updated.firstOrNull(),
-                    isSyncing = false,
-                    statusMessage = "Taller eliminado de la base de datos local y remota."
-                )
+            runCatching {
+                repository.deleteTaller(tallerId)
+            }.onSuccess { updated ->
+                _uiState.update {
+                    it.copy(
+                        talleres = updated,
+                        selectedTaller = updated.firstOrNull(),
+                        isSyncing = false,
+                        statusMessage = "Taller eliminado de la lista local (y sincronizado si aplica)."
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isSyncing = false,
+                        statusMessage = "Error al eliminar taller: ${err.message ?: "Error inesperado"}"
+                    )
+                }
             }
         }
     }

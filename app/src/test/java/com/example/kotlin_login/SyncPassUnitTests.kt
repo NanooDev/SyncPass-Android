@@ -19,6 +19,7 @@ import com.example.kotlin_login.data.remote.EncuestaRequestDto
 import com.example.kotlin_login.data.remote.EncuestaResponseDto
 import com.example.kotlin_login.data.remote.LoginRequest
 import com.example.kotlin_login.data.remote.LoginResponse
+import com.example.kotlin_login.data.remote.RegisterRequest
 import com.example.kotlin_login.data.remote.SyncAsistenciasRequestDto
 import com.example.kotlin_login.data.remote.SyncPassApiService
 import com.example.kotlin_login.data.remote.TallerRemoteDto
@@ -382,6 +383,9 @@ class SyncPassUnitTests {
         val fakeAuthApi = object : AuthApiService {
             override suspend fun login(body: LoginRequest): LoginResponse =
                 LoginResponse(access_token = "DEMO_coordinator", user = UserDto(1, body.username, body.username))
+
+            override suspend fun register(body: RegisterRequest): LoginResponse =
+                LoginResponse(success = true, message = "Cuenta creada")
         }
         val authRepo = AuthRepository(fakeAuthApi)
         val loginVm = LoginViewModel(authRepo)
@@ -397,20 +401,84 @@ class SyncPassUnitTests {
         assertTrue(loginVm.uiState.value.isSuccess)
         loginVm.onErrorShown()
 
-        // Test Registro y Fallback Offline en LoginViewModel
-        val failingAuthApi = object : AuthApiService {
+        // Test Registro real (/api/auth/registro) y manejo de errores 409 / 503 / offline sin confundir con Credenciales rechazadas
+        var registeredPayload: RegisterRequest? = null
+        val realRegApi = object : AuthApiService {
             override suspend fun login(body: LoginRequest): LoginResponse =
-                throw RuntimeException("Offline")
+                throw AssertionError("Crear cuenta no debe llamar a login")
+            override suspend fun register(body: RegisterRequest): LoginResponse {
+                registeredPayload = body
+                return LoginResponse(
+                    success = true,
+                    message = "Cuenta creada. Verifica tu correo electrónico antes de iniciar sesión."
+                )
+            }
         }
-        val regVm = LoginViewModel(AuthRepository(failingAuthApi))
+        val regVm = LoginViewModel(AuthRepository(realRegApi))
         regVm.onSetRegisterMode(true)
         regVm.onFullNameChange("Mariano Acevedo")
-        regVm.onUsernameChange("voluntario.nuevo@duocuc.cl")
-        regVm.onPasswordChange("123456")
+        regVm.onUsernameChange("mariano@duocuc.cl")
+        regVm.onPasswordChange("mariano1")
         regVm.onRoleSelectedChange("volunteer")
         regVm.onLoginClick()
-        assertTrue(regVm.uiState.value.isSuccess)
-        assertEquals("DEMO_volunteer", regVm.uiState.value.authToken)
+        assertEquals("mariano@duocuc.cl", registeredPayload?.email)
+        assertEquals("Mariano Acevedo", registeredPayload?.nombre)
+        assertFalse(regVm.uiState.value.isSuccess)
+        assertFalse(regVm.uiState.value.isRegisterMode)
+        assertTrue(regVm.uiState.value.infoMessage?.contains("Verifica tu correo") == true)
+
+        // Test Registro cuando Supabase/servidor responde HTTP 500 o 503 -> muestra causa real, NO 'Credenciales rechazadas'
+        val err500Json = """{"success":false,"mensaje":"Base de datos Supabase inaccesible por DNS"}"""
+        val unavailableAuthApi = object : AuthApiService {
+            override suspend fun login(body: LoginRequest): LoginResponse =
+                throw retrofit2.HttpException(
+                    retrofit2.Response.error<LoginResponse>(
+                        503,
+                        okhttp3.ResponseBody.create(null, err500Json)
+                    )
+                )
+            override suspend fun register(body: RegisterRequest): LoginResponse =
+                throw retrofit2.HttpException(
+                    retrofit2.Response.error<LoginResponse>(
+                        500,
+                        okhttp3.ResponseBody.create(null, err500Json)
+                    )
+                )
+        }
+        val reg500Vm = LoginViewModel(AuthRepository(unavailableAuthApi))
+        reg500Vm.onSetRegisterMode(true)
+        reg500Vm.onFullNameChange("Mariano Acevedo")
+        reg500Vm.onUsernameChange("mariano@duocuc.cl")
+        reg500Vm.onPasswordChange("mariano1")
+        reg500Vm.onLoginClick()
+        assertFalse(reg500Vm.uiState.value.isSuccess)
+        assertTrue(reg500Vm.uiState.value.loginError?.contains("no está disponible temporalmente") == true)
+        assertTrue(reg500Vm.uiState.value.loginError?.contains("Supabase inaccesible por DNS") == true)
+        assertFalse(reg500Vm.uiState.value.loginError?.contains("Credenciales rechazadas") == true)
+
+        // Registro sin internet -> error explicativo, sin crear sesión DEMO falsa
+        val offlineApi = object : AuthApiService {
+            override suspend fun login(body: LoginRequest): LoginResponse =
+                throw java.io.IOException("Network unreachable")
+            override suspend fun register(body: RegisterRequest): LoginResponse =
+                throw java.io.IOException("Network unreachable")
+        }
+        val regOfflineVm = LoginViewModel(AuthRepository(offlineApi))
+        regOfflineVm.onSetRegisterMode(true)
+        regOfflineVm.onFullNameChange("Mariano Acevedo")
+        regOfflineVm.onUsernameChange("mariano@duocuc.cl")
+        regOfflineVm.onPasswordChange("mariano1")
+        regOfflineVm.onLoginClick()
+        assertFalse(regOfflineVm.uiState.value.isSuccess)
+        assertNotNull(regOfflineVm.uiState.value.loginError)
+
+        // Login sin internet -> fallback offline DEMO operativo para terreno
+        val loginOfflineVm = LoginViewModel(AuthRepository(offlineApi))
+        loginOfflineVm.onUsernameChange("voluntario.nuevo@duocuc.cl")
+        loginOfflineVm.onPasswordChange("123456")
+        loginOfflineVm.onLoginClick()
+        assertTrue(loginOfflineVm.uiState.value.isSuccess)
+        assertEquals("DEMO_volunteer", loginOfflineVm.uiState.value.authToken)
 
         // Test rechazo HTTP 401: NO concede sesion DEMO cuando el servidor rechaza credenciales
         val rejectedAuthApi = object : AuthApiService {
@@ -418,7 +486,15 @@ class SyncPassUnitTests {
                 throw retrofit2.HttpException(
                     retrofit2.Response.error<LoginResponse>(
                         401,
-                        okhttp3.ResponseBody.create(null, "Unauthorized")
+                        okhttp3.ResponseBody.create(null, """{"success":false,"mensaje":"Correo o contraseña incorrectos."}""")
+                    )
+                )
+
+            override suspend fun register(body: RegisterRequest): LoginResponse =
+                throw retrofit2.HttpException(
+                    retrofit2.Response.error<LoginResponse>(
+                        400,
+                        okhttp3.ResponseBody.create(null, """{"success":false,"mensaje":"Correo inválido"}""")
                     )
                 )
         }
@@ -427,7 +503,23 @@ class SyncPassUnitTests {
         rejectedVm.onPasswordChange("wrongpass")
         rejectedVm.onLoginClick()
         assertFalse(rejectedVm.uiState.value.isSuccess)
-        assertNotNull(rejectedVm.uiState.value.loginError)
+        assertEquals("Correo o contraseña incorrectos.", rejectedVm.uiState.value.loginError)
+
+        // Test error de parseo / excepción no-IOException: NO concede sesión DEMO
+        val malformedApi = object : AuthApiService {
+            override suspend fun login(body: LoginRequest): LoginResponse =
+                throw com.google.gson.JsonSyntaxException("JSON malformado")
+
+            override suspend fun register(body: RegisterRequest): LoginResponse =
+                throw IllegalStateException("Unexpected payload")
+        }
+        val malformedVm = LoginViewModel(AuthRepository(malformedApi))
+        malformedVm.onUsernameChange("voluntario@duocuc.cl")
+        malformedVm.onPasswordChange("123456")
+        malformedVm.onLoginClick()
+        assertFalse(malformedVm.uiState.value.isSuccess)
+        org.junit.Assert.assertNull(malformedVm.uiState.value.authToken)
+        assertTrue(malformedVm.uiState.value.loginError?.contains("Error al procesar la respuesta del servidor") == true)
 
         // Domain Models, UserRole, Configs & DI Modules
         val proyecto = ProyectoComunitario("P1", "Titulo", "Desc", "Tech", "UV1", 50, "activo")

@@ -40,25 +40,36 @@ class BeneficiarioViewModel(
     fun onSubmitSurvey() {
         val state = _uiState.value
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true) }
-            val result = repository.registrarEncuesta(
-                tallerId = "00000000-0000-0000-0002-000000000001",
-                rutBeneficiario = "BEN-00101",
-                estrellas = state.rating,
-                utilidad = state.utilityLevel,
-                comentarios = state.comments.ifBlank { "Excelente jornada comunitaria" },
-                isOffline = state.isOffline
-            )
-            _uiState.update {
-                it.copy(
-                    isSubmitting = false,
-                    surveySent = true,
-                    statusMessage = if (result.sincronizado) {
-                        "Encuesta registrada en Room local y sincronizada con PostgreSQL (Supabase)."
-                    } else {
-                        "Encuesta guardada en Room local (Modo Offline) para sincronización posterior."
-                    }
+            _uiState.update { it.copy(isSubmitting = true, statusMessage = null) }
+            runCatching {
+                repository.registrarEncuesta(
+                    tallerId = "00000000-0000-0000-0002-000000000001",
+                    rutBeneficiario = "BEN-00101",
+                    estrellas = state.rating,
+                    utilidad = state.utilityLevel,
+                    comentarios = state.comments.ifBlank { "Excelente jornada comunitaria" },
+                    isOffline = state.isOffline
                 )
+            }.onSuccess { result ->
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        surveySent = true,
+                        statusMessage = if (result.sincronizado) {
+                            "Encuesta registrada en Room local y sincronizada con PostgreSQL (Supabase)."
+                        } else {
+                            "Encuesta guardada en Room local (Modo Offline) para sincronización posterior."
+                        }
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        surveySent = false,
+                        statusMessage = "Error al guardar encuesta: ${err.message ?: "Error inesperado"}"
+                    )
+                }
             }
         }
     }

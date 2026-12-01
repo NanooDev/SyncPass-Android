@@ -96,29 +96,37 @@ class VoluntarioViewModel(
         val gps = LocationHardwareHelper.evaluarGeocerca(state.latitudActual, state.longitudActual)
 
         viewModelScope.launch {
-            repository.registrarAsistencia(
-                tallerId = "00000000-0000-0000-0002-000000000001",
-                rutOrCode = parsed.codigoNormalizado,
-                nombreBeneficiario = parsed.nombreSugerido,
-                metodo = parsed.metodo,
-                latitud = gps.latitud,
-                longitud = gps.longitud,
-                distanciaMetros = gps.distanciaMetros,
-                estadoValidacion = gps.estadoValidacion,
-                isOffline = state.isOffline
-            )
-            val updatedList = repository.getAsistencias(forceRemote = false)
-            val pending = repository.getPendingAsistenciasCount()
-            _uiState.update {
-                it.copy(
-                    asistencias = updatedList,
-                    pendingSyncCount = pending,
-                    feedbackMessage = if (state.isOffline) {
-                        "Asistencia guardada en base de datos local Room (Pendiente de sincronización)."
-                    } else {
-                        "Asistencia acreditada (${gps.distanciaMetros}m del recinto) y sincronizada con Supabase."
-                    }
+            runCatching {
+                val registered = repository.registrarAsistencia(
+                    tallerId = "00000000-0000-0000-0002-000000000001",
+                    rutOrCode = parsed.codigoNormalizado,
+                    nombreBeneficiario = parsed.nombreSugerido,
+                    metodo = parsed.metodo,
+                    latitud = gps.latitud,
+                    longitud = gps.longitud,
+                    distanciaMetros = gps.distanciaMetros,
+                    estadoValidacion = gps.estadoValidacion,
+                    isOffline = state.isOffline
                 )
+                val updatedList = repository.getAsistencias(forceRemote = false)
+                val pending = repository.getPendingAsistenciasCount()
+                Triple(registered, updatedList, pending)
+            }.onSuccess { (registered, updatedList, pending) ->
+                _uiState.update {
+                    it.copy(
+                        asistencias = updatedList,
+                        pendingSyncCount = pending,
+                        feedbackMessage = if (registered.sincronizado) {
+                            "Asistencia acreditada (${gps.distanciaMetros}m del recinto) y sincronizada con Supabase."
+                        } else {
+                            "Asistencia guardada en base de datos local Room (Pendiente de sincronización)."
+                        }
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(feedbackMessage = "Error al registrar asistencia: ${err.message ?: "Error desconocido"}")
+                }
             }
         }
     }

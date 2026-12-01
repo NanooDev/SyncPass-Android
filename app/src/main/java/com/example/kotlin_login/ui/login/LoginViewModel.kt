@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.kotlin_login.core.jwt.JwtDecoder
 import com.example.kotlin_login.data.remote.RetrofitClient
+import com.example.kotlin_login.data.repository.AuthClientException
 import com.example.kotlin_login.data.repository.AuthRepository
+import com.example.kotlin_login.data.repository.AuthServerUnavailableException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,8 +66,17 @@ class LoginViewModel(
 
     fun onLoginClick() {
         val current = _uiState.value
-        val fullNameError = if (current.isRegisterMode && current.fullName.isBlank()) "Ingresa tu nombre completo" else null
-        val usernameError = if (current.username.isBlank()) "Ingresa tu usuario o correo" else null
+        val emailPattern = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+        val cleanEmail = current.username.trim()
+        val fullNameError = if (current.isRegisterMode && current.fullName.trim().length < 2) {
+            "Ingresa tu nombre completo"
+        } else null
+        val usernameError = when {
+            cleanEmail.isBlank() -> "Ingresa tu usuario o correo"
+            current.isRegisterMode && !emailPattern.matches(cleanEmail) ->
+                "Ingresa un correo electrónico válido (ej: nombre@duocuc.cl)"
+            else -> null
+        }
         val passwordError = if (current.password.length < 6) "Mínimo 6 caracteres" else null
         if (fullNameError != null || usernameError != null || passwordError != null) {
             _uiState.update {
@@ -81,37 +92,72 @@ class LoginViewModel(
         _uiState.update { it.copy(isLoading = true, loginError = null, infoMessage = null) }
 
         viewModelScope.launch {
-            val result = repository.login(current.username, current.password)
-            result
-                .onSuccess { response ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isSuccess = true,
-                            authToken = response.access_token
-                        )
+            if (current.isRegisterMode) {
+                val registerResult = repository.register(
+                    nombre = current.fullName,
+                    email = cleanEmail,
+                    password = current.password,
+                    requestedRole = current.selectedRoleSlug
+                )
+                registerResult
+                    .onSuccess { outcome ->
+                        if (!outcome.requiresEmailConfirmation && outcome.accessToken.isNotBlank()) {
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    isSuccess = true,
+                                    authToken = outcome.accessToken,
+                                    infoMessage = outcome.message
+                                )
+                            }
+                        } else {
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    isSuccess = false,
+                                    isRegisterMode = false,
+                                    password = "",
+                                    infoMessage = outcome.message
+                                )
+                            }
+                        }
                     }
-                }
-                .onFailure { err ->
-                    if (err.message?.contains("Credenciales rechazadas", ignoreCase = true) == true) {
+                    .onFailure { err ->
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
                                 isSuccess = false,
-                                loginError = err.message ?: "Correo o contraseña incorrectos."
+                                loginError = err.message ?: "No se pudo completar el registro de la cuenta."
                             )
                         }
+                    }
+                return@launch
+            }
+
+            val result = repository.login(cleanEmail, current.password)
+            result
+                .onSuccess { response ->
+                    val token = response.resolvedAccessToken().ifBlank { response.access_token }
+                    val resolvedToken = if (token.startsWith("DEMO_", ignoreCase = true)) {
+                        JwtDecoder.createDemoToken(resolveRoleFromInput(cleanEmail, current.selectedRoleSlug))
                     } else {
-                        // Fallback resiliente Offline-First / Local solo ante falta de conectividad
-                        val resolvedRole = resolveRoleFromInput(current.username, current.selectedRoleSlug)
-                        val token = JwtDecoder.createDemoToken(resolvedRole)
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                isSuccess = true,
-                                authToken = token
-                            )
-                        }
+                        token
+                    }
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isSuccess = true,
+                            authToken = resolvedToken
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isSuccess = false,
+                            loginError = err.message ?: "No se pudo iniciar sesión."
+                        )
                     }
                 }
         }

@@ -65,6 +65,7 @@ class SyncPassRepositoryImpl(
             runCatching {
                 val res = remoteDataSource.createTaller(
                     CreateTallerRequestDto(
+                        id = localId,
                         nombre = nombre.trim(),
                         lugar = lugar.trim(),
                         fechaHora = fechaHora.trim(),
@@ -75,6 +76,8 @@ class SyncPassRepositoryImpl(
                 val list = res.talleres.ifEmpty { res.datos }
                 if (list.isNotEmpty()) {
                     localDataSource.saveTalleres(list.map { it.toEntity() })
+                } else {
+                    localDataSource.saveTaller(localEntity.copy(sincronizado = false))
                 }
             }.onFailure {
                 // Si el backend rechaza o cae la conexión, el taller permanece pendiente de sincronización local
@@ -255,27 +258,33 @@ class SyncPassRepositoryImpl(
     }
 
     override suspend fun getUsuarios(): List<RemoteUserItem> {
-        runCatching {
+        val remoteUsers = runCatching {
             val res = remoteDataSource.getUsuarios()
-            if (res.datos.isNotEmpty()) {
-                return res.datos.map { dto ->
-                    val roleLabel = when (dto.role.lowercase()) {
-                        "admin", "administrador" -> "Administrador General"
-                        "coordinator", "docente" -> "Docente / Coordinador"
-                        "volunteer", "voluntario", "estudiante_voluntario" -> "Estudiante Voluntario"
-                        else -> "Beneficiario Comunitario"
-                    }
-                    RemoteUserItem(
-                        id = dto.id.ifBlank { UUID.randomUUID().toString() },
-                        nombre = dto.nombre.ifBlank { dto.email },
-                        email = dto.email,
-                        role = roleLabel,
-                        activo = dto.activo
-                    )
+            res.datos.map { dto ->
+                val roleLabel = when (dto.role.lowercase()) {
+                    "admin", "administrador" -> "Administrador General"
+                    "coordinator", "docente" -> "Docente / Coordinador"
+                    "volunteer", "voluntario", "estudiante_voluntario" -> "Estudiante Voluntario"
+                    else -> "Beneficiario Comunitario"
                 }
+                RemoteUserItem(
+                    id = dto.id.ifBlank { UUID.randomUUID().toString() },
+                    nombre = dto.nombre.ifBlank { dto.email },
+                    email = dto.email,
+                    role = roleLabel,
+                    activo = dto.activo
+                )
             }
+        }.getOrNull()
+
+        if (!remoteUsers.isNullOrEmpty()) {
+            return remoteUsers
         }
-        return TallerRemoteRepository.fetchUsuarios()
+
+        return listOf(
+            RemoteUserItem("00000000-0000-0000-0000-000000000001", "Nelson Melo (Ficticio)", "nmelo.ficticio@duocuc.cl", "Docente / Coordinador", true),
+            RemoteUserItem("00000000-0000-0000-0000-000000000002", "Mariano R. (Ficticio)", "mrodzf.ficticio@duocuc.cl", "Estudiante Voluntario", true)
+        )
     }
 
     private fun TallerRemoteDto.toEntity() = TallerEntity(

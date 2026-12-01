@@ -28,16 +28,27 @@ class AdminViewModel(
     fun syncAdminData() {
         viewModelScope.launch {
             _uiState.update { it.copy(isSyncing = true) }
-            val remoteUsers = repository.getUsuarios()
-            val remoteTalleres = repository.getTalleres(forceRemote = true)
-            val asistencias = repository.getAsistencias(forceRemote = false)
-            _uiState.update { current ->
-                current.copy(
-                    isSyncing = false,
-                    usersList = remoteUsers.ifEmpty { current.usersList },
-                    talleresActivosCount = if (remoteTalleres.isNotEmpty()) remoteTalleres.size else current.talleresActivosCount,
-                    asistenciasRegistradasCount = 125 + asistencias.size
-                )
+            runCatching {
+                val remoteUsers = repository.getUsuarios()
+                val remoteTalleres = repository.getTalleres(forceRemote = true)
+                val asistencias = repository.getAsistencias(forceRemote = false)
+                Triple(remoteUsers, remoteTalleres, asistencias)
+            }.onSuccess { (remoteUsers, remoteTalleres, asistencias) ->
+                _uiState.update { current ->
+                    current.copy(
+                        isSyncing = false,
+                        usersList = remoteUsers.ifEmpty { current.usersList },
+                        talleresActivosCount = if (remoteTalleres.isNotEmpty()) remoteTalleres.size else current.talleresActivosCount,
+                        asistenciasRegistradasCount = 125 + asistencias.size
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isSyncing = false,
+                        notificationFeedback = "Error al actualizar panel: ${err.message ?: "Sin conexión"}"
+                    )
+                }
             }
         }
     }
@@ -45,11 +56,19 @@ class AdminViewModel(
     fun onSendPushNotification() {
         viewModelScope.launch {
             _uiState.update { it.copy(isSendingNotification = true, notificationFeedback = null) }
-            val res = NtfySender.sendPushNotification(
-                email = "admin.syncpass@duocuc.cl",
-                title = "SyncPass Gobernanza",
-                message = "Notificación institucional verificada en terreno"
-            )
+            val email = "admin.syncpass@duocuc.cl"
+            val title = "SyncPass Gobernanza"
+            val message = "Notificación institucional verificada en terreno"
+            val res = if (com.example.kotlin_login.core.jwt.SessionTokenHolder.bearerOrNull() != null) {
+                NtfySender.sendPushNotificationViaBff(
+                    email = email,
+                    title = title,
+                    message = message,
+                    priority = "high"
+                )
+            } else {
+                NtfySender.sendPushNotification(email = email, title = title, message = message)
+            }
             _uiState.update {
                 it.copy(
                     isSendingNotification = false,
