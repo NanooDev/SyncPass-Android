@@ -41,6 +41,7 @@ app/src/main/java/com/example/kotlin_login/
 
 Estructura estándar de especificación y arquitectura del proyecto:
 
+- [**`CHANGELOG.md`**](./CHANGELOG.md): Bitácora cronológica de versiones, refactorizaciones y auditorías técnicas.
 - [**`AGENTS.md`**](./AGENTS.md) y [**`AGENT.md`**](./AGENT.md): Contexto portátil para agentes IA, reglas estrictas, comandos y bitácora de prompts.
 - [**`FIRMAR_CON_IA.md`**](./FIRMAR_CON_IA.md) y [**`docs/GUIA_FIRMADO_AAB.md`**](./docs/GUIA_FIRMADO_AAB.md): Guía e historial verificado de firma AAB (`bundleRelease` + `universal.apk`).
 - [**`docs/01_SCOPE_AND_REQUIREMENTS.md`**](./docs/01_SCOPE_AND_REQUIREMENTS.md): Alcance (*In-Scope / Out-of-Scope*), Requerimientos Funcionales y No Funcionales.
@@ -67,7 +68,7 @@ Estructura estándar de especificación y arquitectura del proyecto:
 ## 4. Compilación y Pruebas
 
 ```bash
-./gradlew :app:testDebugUnitTest :app:assembleDebug
+./gradlew :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebug
 ```
 
 ## 5. Matriz de Roles Implementados (RBAC)

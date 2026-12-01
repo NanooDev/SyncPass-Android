@@ -1,6 +1,7 @@
 package com.example.kotlin_login.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -15,8 +16,8 @@ import com.example.kotlin_login.ui.voluntario.VoluntarioScreen
 
 /**
  * NavHost centralizado de Jetpack Compose para la aplicación móvil SyncPass.
- * Enruta directamente desde Login hacia el módulo correspondiente al rol del usuario,
- * evitando solicitar la selección de rol más de una vez.
+ * Enruta directamente desde Login (o desde la sesión persistida) hacia el módulo
+ * correspondiente al rol del usuario, evitando solicitar la selección de rol más de una vez.
  */
 @Composable
 fun AppNavHost(
@@ -28,9 +29,12 @@ fun AppNavHost(
     onLogout: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val initialRoute = remember {
+        if (!token.isNullOrBlank()) JwtDecoder.resolveRoleRoute(token) else AppScreen.Login.route
+    }
     NavHost(
         navController = navController,
-        startDestination = AppScreen.Login.route,
+        startDestination = initialRoute,
         modifier = modifier
     ) {
         composable(AppScreen.Login.route) {
@@ -39,14 +43,7 @@ fun AppNavHost(
                 onCognitoClick = onCognitoClick,
                 onLoginSuccess = { newToken ->
                     onLoginSuccess(newToken)
-                    val user = JwtDecoder.decode(newToken).getOrNull()
-                    val targetRoute = when (user?.roles?.firstOrNull()?.lowercase()) {
-                        "coordinator", "docente" -> AppScreen.Docente.route
-                        "volunteer", "voluntario" -> AppScreen.Voluntario.route
-                        "attendee", "beneficiario", "alumno", "estudiante" -> AppScreen.Beneficiario.route
-                        "admin", "administrador" -> AppScreen.Admin.route
-                        else -> AppScreen.Docente.route
-                    }
+                    val targetRoute = JwtDecoder.resolveRoleRoute(newToken)
                     navController.navigate(targetRoute) {
                         popUpTo(AppScreen.Login.route) { inclusive = true }
                     }

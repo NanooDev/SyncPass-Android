@@ -31,4 +31,24 @@ object JwtDecoder {
     }
 
     fun createDemoToken(roleSlug: String): String = "DEMO_$roleSlug"
+
+    fun isTokenExpired(
+        accessToken: String,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): Boolean {
+        val user = decode(accessToken).getOrNull() ?: return true
+        return user.exp > 0L && user.exp <= nowEpochSeconds
+    }
+
+    fun resolveRoleRoute(accessToken: String?): String {
+        if (accessToken.isNullOrBlank()) return "login"
+        val user = decode(accessToken).getOrNull() ?: return "docente"
+        return when (user.roles.firstOrNull()?.lowercase()) {
+            "coordinator", "coordinador", "docente" -> "docente"
+            "volunteer", "voluntario" -> "voluntario"
+            "attendee", "beneficiario", "alumno", "estudiante" -> "beneficiario"
+            "admin", "administrador" -> "admin"
+            else -> "docente"
+        }
+    }
 }

@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ import com.cognitoauth.CognitoAuthManager
 import com.cognitoauth.CognitoAuthViewModel
 import com.example.kotlin_login.core.config.CognitoAppConfig
 import com.example.kotlin_login.core.jwt.JwtDecoder
+import com.example.kotlin_login.core.jwt.SessionPersistence
 import com.example.kotlin_login.core.jwt.SessionTokenHolder
 import com.example.kotlin_login.feature.notificaciones.NotificationService
 import com.example.kotlin_login.ui.navigation.AppNavHost
@@ -81,13 +83,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             KotlinloginTheme {
                 val navController = rememberNavController()
-                var token: String? by rememberSaveable { mutableStateOf<String?>(null) }
+                val sessionPrefs = remember { getSharedPreferences("syncpass_session", MODE_PRIVATE) }
+                var token: String? by rememberSaveable {
+                    mutableStateOf(SessionPersistence.loadValidToken(sessionPrefs))
+                }
                 val cognitoState by cognitoVm.uiState.collectAsState()
 
-                // Sincronizar token en memoria HTTP y servicio ntfy.sh
+                // Sincronizar token en memoria HTTP, SharedPreferences y servicio ntfy.sh
                 LaunchedEffect(token) {
                     val currentToken = token
                     SessionTokenHolder.accessToken = currentToken
+                    SessionPersistence.saveToken(sessionPrefs, currentToken)
                     if (!currentToken.isNullOrBlank()) {
                         val sessionUser = JwtDecoder.decode(currentToken).getOrNull()
                         val email = sessionUser?.username?.takeUnless { it.isBlank() }
@@ -119,15 +125,8 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(cognitoState.tokens) {
                     cognitoState.tokens?.accessToken?.let { cognitoToken ->
                         token = cognitoToken
-                        val user = JwtDecoder.decode(cognitoToken).getOrNull()
-                        val targetRoute = when (user?.roles?.firstOrNull()?.lowercase()) {
-                            "coordinator", "docente" -> AppScreen.Docente.route
-                            "volunteer", "voluntario" -> AppScreen.Voluntario.route
-                            "attendee", "beneficiario", "alumno", "estudiante" -> AppScreen.Beneficiario.route
-                            "admin", "administrador" -> AppScreen.Admin.route
-                            else -> AppScreen.Docente.route
-                        }
-                        navController.navigate(targetRoute) {
+                        SessionPersistence.saveToken(sessionPrefs, cognitoToken)
+                        navController.navigate(JwtDecoder.resolveRoleRoute(cognitoToken)) {
                             popUpTo(AppScreen.Login.route) { inclusive = true }
                         }
                     }
@@ -140,11 +139,12 @@ class MainActivity : ComponentActivity() {
                     isCognitoLoading = cognitoState.isLoading,
                     onCognitoClick = { cognitoVm.startLogin() },
                     onLoginSuccess = { newToken ->
+                        SessionPersistence.saveToken(sessionPrefs, newToken)
                         token = newToken
                     },
                     onLogout = {
                         NotificationService.stop(this@MainActivity)
-                        SessionTokenHolder.accessToken = null
+                        SessionPersistence.clearToken(sessionPrefs)
                         token = null
                         if (cognitoState.tokens != null) {
                             cognitoVm.startLogout()

@@ -28,22 +28,26 @@ Siguiendo la arquitectura en capas enseñada en clases (**Inversión de Dependen
    * **Test 6 (Transformación DTO $\rightarrow$ Entity $\rightarrow$ Dominio):** Inyecta `FakeSyncPassLocalDataSource` y `FakeSyncPassRemoteDataSource`, verifica tamaño de lista (`size == 1`), mapeo de `id`/`nombre` y respaldo local.
    * **Test 7 (Resiliencia Offline ante falla de red):** Simula excepción HTTP (`fakeRemoteDataSource.shouldFail = true`) y valida que el repositorio retorna los datos guardados localmente en Room sin perder información.
    * **Test 8 (Integridad Offline al fallar sincronización):** Verifica que `syncPendingAsistencias()` propaga el fallo de red y mantiene `sincronizado = false` (`pendingCount == 1`).
-4. **[SyncPassUnitTests.kt](../app/src/test/java/com/example/kotlin_login/SyncPassUnitTests.kt)** *(Suite integral)*
-   * Cubre adicionalmente helpers de hardware nativo (`LocationHardwareHelper` Haversine, `QrCameraHardwareHelper`, `ActaStorageHelper` CSV), `BeneficiarioViewModel`, `AdminViewModel`, `LoginViewModel` (login + registro + fallback), `HomeViewModel`, `JwtDecoder` y módulos DI (`NetworkModule`, `DatabaseModule`, `RepositoryModule`).
+4. **[AdminViewModelTest.kt](../app/src/test/java/com/example/kotlin_login/ui/admin/AdminViewModelTest.kt)**, **[TallerRemoteRepositoryTest.kt](../app/src/test/java/com/example/kotlin_login/data/repository/TallerRemoteRepositoryTest.kt)**, **[NtfySenderTest.kt](../app/src/test/java/com/example/kotlin_login/feature/notificaciones/NtfySenderTest.kt)** y **[SessionPersistenceTest.kt](../app/src/test/java/com/example/kotlin_login/core/jwt/SessionPersistenceTest.kt)** *(Suites por capa y persistencia)*
+   * Verifican métricas Admin, notificaciones push, persistencia de sesión entre reinicios y limpieza al cerrar sesión.
+5. **[SyncPassUnitTests.kt](../app/src/test/java/com/example/kotlin_login/SyncPassUnitTests.kt)** *(Suite integral)*
+   * Cubre adicionalmente helpers de hardware nativo (`LocationHardwareHelper` Haversine, `QrCameraHardwareHelper`, `ActaStorageHelper` CSV), `BeneficiarioViewModel`, `LoginViewModel` (login + registro), `HomeViewModel`, `JwtDecoder` y módulos DI (`NetworkModule`, `DatabaseModule`, `RepositoryModule`).
 
 ### Comando de Ejecución y Verificación (Android)
 ```powershell
-.\gradlew.bat testDebugUnitTest jacocoTestReport --console=plain
+.\gradlew.bat :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebug --console=plain
 ```
+* **Cobertura JaCoCo verificada:** **85.48% de instrucciones (`11800/13805`)** y **94.68% de líneas (`1674/1768`)** (`89/92` clases), superando ampliamente el mínimo exigido (`30%`).
 * **Reporte HTML JaCoCo:** `app/build/reports/jacoco/jacocoTestReport/html/index.html`
 
 ---
 
-## 2. Pruebas Unitarias en Web React (`SyncPass-Web`)
+## 2. Pruebas Unitarias y de Seguridad en Web React + API (`SyncPass-Web`)
 
-* **Framework:** Vitest + React Testing Library (`jsdom` + `@vitest-environment node` para `api/security.test.ts`) + `@vitest/coverage-v8`.
-* **Cobertura medida:** **42 pruebas unitarias en 14 archivos (`100% passing`)**, con **73.55% de statements** / **75.92% de líneas** globales y **100% por componente atómico** (`StatusBadge`, `MetricCard`, `WorkshopSummaryBanner`, `PageShell`, `UserCard`).
+* **Framework Frontend / Vercel API:** Vitest + React Testing Library (`jsdom` + `@vitest-environment node` para `api/*.test.ts`) + `@vitest/coverage-v8`.
+* **Cobertura medida (`npm run cover`):** **57 pruebas unitarias y de API en 18 archivos (`100% passing`)**, con **85.79% de statements** / **88.82% de líneas** globales y **100% por componente atómico** (`StatusBadge`, `MetricCard`, `WorkshopSummaryBanner`, `PageShell`, `UserCard`).
+* **BFF Spring Boot (`bff/`):** `.\gradlew.bat test jacocoTestReport` (`94.37%` instrucciones / `93.02%` líneas).
 * **Comando:**
 ```powershell
-npx vitest run --coverage
+npm run cover
 ```
