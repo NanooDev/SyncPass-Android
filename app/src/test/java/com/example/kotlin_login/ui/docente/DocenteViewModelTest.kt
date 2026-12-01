@@ -59,4 +59,33 @@ class DocenteViewModelTest {
         assertTrue(state.statusMessage?.contains("Error al cargar talleres") == true)
         assertTrue(state.statusMessage?.contains("Error de red simulado") == true)
     }
+
+    @Test
+    fun `test 6 - borrar taller y manejar errores al crear o eliminar mantienen estado seguro`() {
+        viewModel.onSelectTaller(fakeRepository.talleresFake.first())
+        viewModel.onDismissCreateDialog()
+        assertFalse(viewModel.uiState.value.showCreateDialog)
+
+        // Campos vacíos no crean ni cierran innecesariamente
+        viewModel.onNewNombreChange(" ")
+        viewModel.onCreateTaller()
+
+        // Error al crear
+        fakeRepository.shouldThrowError = true
+        fakeRepository.errorMessage = "Fallo creación"
+        viewModel.onNewNombreChange("Taller Fallo")
+        viewModel.onNewLugarChange("Sede 1")
+        viewModel.onCreateTaller()
+        assertTrue(viewModel.uiState.value.statusMessage?.contains("Error al crear taller") == true)
+
+        // Éxito al borrar y error al borrar
+        fakeRepository.shouldThrowError = false
+        viewModel.onDeleteTaller("T-FAKE-01")
+        assertTrue(viewModel.uiState.value.statusMessage?.contains("eliminado") == true)
+
+        fakeRepository.shouldThrowError = true
+        fakeRepository.errorMessage = "Error FK 409"
+        viewModel.onDeleteTaller("T-FAKE-01")
+        assertTrue(viewModel.uiState.value.statusMessage?.contains("Error al eliminar taller") == true)
+    }
 }

@@ -537,5 +537,129 @@ class SyncPassUnitTests {
         assertNotNull(DatabaseModule.provideLocalDataSource())
         assertNotNull(NetworkModule.provideRemoteDataSource())
         assertNotNull(RepositoryModule.provideSyncPassRepository())
+
+        // BeneficiarioViewModel online, offline y error
+        val benRepo = com.example.kotlin_login.fakes.FakeSyncPassRepository()
+        val benVm = com.example.kotlin_login.ui.beneficiario.BeneficiarioViewModel(benRepo)
+        benVm.onRatingChange(4)
+        benVm.onUtilityChange(5)
+        benVm.onCommentsChange("Excelente actividad")
+        benVm.onSubmitSurvey()
+        assertTrue(benVm.uiState.value.surveySent)
+        assertTrue(benVm.uiState.value.statusMessage?.contains("sincronizada con PostgreSQL") == true)
+        benVm.onResetSurvey()
+        assertFalse(benVm.uiState.value.surveySent)
+        benVm.onToggleOffline(true)
+        benVm.onSubmitSurvey()
+        assertTrue(benVm.uiState.value.statusMessage?.contains("Modo Offline") == true)
+        benRepo.shouldThrowError = true
+        benVm.onSubmitSurvey()
+        assertFalse(benVm.uiState.value.surveySent)
+        assertTrue(benVm.uiState.value.statusMessage?.contains("Error al guardar encuesta") == true)
+
+        // JwtDecoder con JWT Base64Url real + SessionUser aliases y expiración
+        val futureExp = (System.currentTimeMillis() / 1000) + 3600
+        val jwtJson = """{"cognito:username":"vecino@duocuc.cl","cognito:groups":["voluntario"],"exp":$futureExp}"""
+        val b64Payload = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(jwtJson.toByteArray())
+        val decoded = JwtDecoder.decode("eyJhbGciOiJIUzI1NiJ9.$b64Payload.sig").getOrThrow()
+        assertEquals("vecino@duocuc.cl", decoded.username)
+        assertEquals("volunteer", decoded.primaryRole)
+        assertFalse(decoded.isExpired)
+        assertTrue(JwtDecoder.decode("invalid-jwt").isFailure)
+
+        val benRoleUser = com.example.kotlin_login.core.jwt.SessionUser(username = "v", roles = listOf("beneficiario"), exp = 1)
+        assertEquals("attendee", benRoleUser.primaryRole)
+        assertTrue(benRoleUser.isExpired)
+        val coordRoleUser = com.example.kotlin_login.core.jwt.SessionUser(username = "d", roles = listOf("coordinador"), exp = futureExp)
+        assertEquals("coordinator", coordRoleUser.primaryRole)
+
+        // LocationHardwareHelper & QrCameraHardwareHelper
+        val inside = LocationHardwareHelper.evaluarGeocerca(-33.5012, -70.6890)
+        assertTrue(inside.dentroDeGeocerca)
+        assertEquals("valido", inside.estadoValidacion)
+        val outside = LocationHardwareHelper.evaluarGeocerca(-33.4000, -70.6000)
+        assertFalse(outside.dentroDeGeocerca)
+        assertEquals("fuera_de_rango", outside.estadoValidacion)
+        assertTrue(LocationHardwareHelper.obtenerUbicacionDispositivo(null).dentroDeGeocerca)
+
+        assertTrue(QrCameraHardwareHelper.detectarCamaraTraseraDisponible(null))
+        val parsedQr = QrCameraHardwareHelper.procesarCodigoEscaneado("SYNCPASS-BENEFICIARIO-00101")
+        assertTrue(parsedQr.esQrInstitucional)
+        assertEquals("QR", parsedQr.metodo)
+        val parsedManual = QrCameraHardwareHelper.procesarCodigoEscaneado("18.123.456-7")
+        assertFalse(parsedManual.esQrInstitucional)
+        assertEquals("MANUAL", parsedManual.metodo)
+
+        // RetrofitClient, Room Mappers (SyncPassEntitiesKt), DTOs y códigos HTTP 403/409/422 en AuthRepository
+        assertNotNull(com.example.kotlin_login.data.remote.RetrofitClient.authApi)
+        val tallerDomain = TallerEvento("TD-1", "P-1", "Nombre", "Hoy", "Sede", 30, 5, "QR-1", "En curso")
+        assertEquals("TD-1", tallerDomain.toEntity().toDomain().id)
+        val asistDomain = AsistenciaRegistro("AD-1", "TD-1", "11-1", "Ana", 100L, "QR", false, -33.5, -70.6, 10, "valido", "DEV")
+        assertEquals("AD-1", asistDomain.toEntity().toDomain().id)
+
+        val sessionUserDto = com.example.kotlin_login.data.remote.AuthSessionUserDto(id = "u-1", email = "reg@duoc.cl", name = "Reg", roles = listOf("attendee"))
+        val sessionDataDto = com.example.kotlin_login.data.remote.AuthSessionDataDto(accessToken = "eyJ.reg.tok", idToken = "eyJ.reg.id", user = sessionUserDto)
+        assertEquals("eyJ.reg.tok", LoginResponse(success = true, data = sessionDataDto).resolvedAccessToken())
+
+        val statusCodesApi = object : AuthApiService {
+            override suspend fun login(body: LoginRequest): LoginResponse {
+                val code = if (body.username.contains("403")) 403 else if (body.username.contains("422")) 422 else 400
+                throw retrofit2.HttpException(retrofit2.Response.error<LoginResponse>(code, okhttp3.ResponseBody.create(null, "Error plano")))
+            }
+
+            override suspend fun register(body: RegisterRequest): LoginResponse {
+                if (body.email.contains("nested")) {
+                    return LoginResponse(success = true, message = "Bienvenido", data = sessionDataDto)
+                }
+                if (body.email.contains("failbody")) {
+                    return LoginResponse(success = false, error = "Cuenta duplicada en validación")
+                }
+                val code = if (body.email.contains("409")) 409 else if (body.email.contains("422")) 422 else 403
+                throw retrofit2.HttpException(retrofit2.Response.error<LoginResponse>(code, okhttp3.ResponseBody.create(null, "")))
+            }
+        }
+        val statusRepo = AuthRepository(statusCodesApi)
+        assertTrue(statusRepo.login("user403@duoc.cl", "123456").isFailure)
+        assertTrue(statusRepo.login("user422@duoc.cl", "123456").isFailure)
+        assertTrue(statusRepo.login("user400@duoc.cl", "123456").isFailure)
+
+        val nestedOk = statusRepo.register("Reg", "nested@duoc.cl", "123456", "attendee").getOrThrow()
+        assertEquals("eyJ.reg.tok", nestedOk.accessToken)
+        assertFalse(nestedOk.requiresEmailConfirmation)
+
+        val failBody = statusRepo.register("Reg", "failbody@duoc.cl", "123456", "attendee")
+        assertTrue(failBody.isFailure)
+        val err409 = statusRepo.register("Reg", "409@duoc.cl", "123456", "attendee")
+        assertTrue(err409.exceptionOrNull()?.message?.contains("409") == true)
+        val err422 = statusRepo.register("Reg", "422@duoc.cl", "123456", "attendee")
+        assertTrue(err422.exceptionOrNull()?.message?.contains("422") == true)
+        val err403 = statusRepo.register("Reg", "403@duoc.cl", "123456", "attendee")
+        assertTrue(err403.exceptionOrNull()?.message?.contains("403") == true)
+
+        // Registro falla por error no-IOException + login con body.success=false o token vacío
+        val nonIoRegister = statusRepo.register("Reg", "fail@duoc.cl", "123456", "attendee")
+        assertTrue(nonIoRegister.isFailure)
+
+        val badLoginBodyApi = object : AuthApiService {
+            override suspend fun login(body: LoginRequest) =
+                if (body.username.contains("empty")) LoginResponse(success = true, access_token = "")
+                else LoginResponse(success = false, message = "Bloqueado")
+            override suspend fun register(body: RegisterRequest) = LoginResponse(success = false)
+        }
+        val badBodyRepo = AuthRepository(badLoginBodyApi)
+        assertTrue(badBodyRepo.login("empty@duoc.cl", "123456").isFailure)
+        assertTrue(badBodyRepo.login("blocked@duoc.cl", "123456").isFailure)
+
+        // DTOs restantes para cobertura completa de propiedades/serialización
+        val asistDto = AsistenciaRemoteDto(id = "A1", tallerId = "T1", rut = "1-9", nombreBeneficiario = "Ana", timestamp = 1L, metodo = "QR", sincronizado = true, latitud = -33.5, longitud = -70.6, distanciaMetros = 10, estadoValidacion = "valido", deviceId = "D")
+        assertEquals("A1", asistDto.copy(id = "A1").id)
+        val encReq = EncuestaRequestDto(id = "E1", tallerId = "T1", rutBeneficiario = "1-9", calificacionEstrellas = 5, utilidad = 5, comentarios = "Ok")
+        assertEquals("E1", encReq.id)
+        val encResp = EncuestaResponseDto(exito = true, mensaje = "Ok")
+        assertTrue(encResp.exito)
+        val userDto = UserDto(id = 9, username = "u", email = "u@duoc.cl")
+        assertEquals(9, userDto.id)
+        val regReq = RegisterRequest(nombre = "N", email = "e@duoc.cl", password = "123")
+        assertEquals("register", regReq.action)
     }
 }

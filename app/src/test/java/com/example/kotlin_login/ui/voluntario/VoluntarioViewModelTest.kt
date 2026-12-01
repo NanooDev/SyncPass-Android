@@ -75,4 +75,30 @@ class VoluntarioViewModelTest {
         assertTrue(errorState.feedbackMessage?.contains("Error al sincronizar") == true)
         assertTrue(errorState.feedbackMessage?.contains("Timeout 503 en Supabase") == true)
     }
+
+    @Test
+    fun `test 4 - cambio de geocerca GPS, acreditación online y manejo de errores en scan y carga inicial`() {
+        viewModel.onSimulateCoordinateChange(-33.4000, -70.6000)
+        assertFalse(viewModel.uiState.value.dentroDeGeocerca)
+
+        viewModel.onRefreshHardwareSensors(null)
+        assertTrue(viewModel.uiState.value.feedbackMessage?.contains("GPS validado") == true)
+
+        viewModel.onSimulateCoordinateChange(-33.5012, -70.6890)
+        assertTrue(viewModel.uiState.value.dentroDeGeocerca)
+
+        // Escanear en modo online -> mensaje de sincronizado
+        viewModel.onCodeScanned("QR-00103")
+        assertTrue(viewModel.uiState.value.feedbackMessage?.contains("sincronizada con Supabase") == true)
+
+        // Falla en repositorio al escanear -> error controlado
+        fakeRepository.shouldThrowError = true
+        fakeRepository.errorMessage = "Disco lleno"
+        viewModel.onCodeScanned("12.345.678-9")
+        assertTrue(viewModel.uiState.value.feedbackMessage?.contains("Error al registrar asistencia") == true)
+
+        // Falla al recargar inicial
+        val errorVm = VoluntarioViewModel(fakeRepository)
+        assertTrue(errorVm.uiState.value.feedbackMessage?.contains("Error al cargar asistencias") == true)
+    }
 }

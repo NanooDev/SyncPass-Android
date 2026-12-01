@@ -2,13 +2,14 @@ package com.example.kotlin_login.feature.notificaciones
 
 import com.example.kotlin_login.BuildConfig
 import com.example.kotlin_login.core.jwt.SessionTokenHolder
+import com.google.gson.JsonObject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /**
@@ -16,6 +17,15 @@ import java.util.concurrent.TimeUnit
  * o a traves del endpoint BFF (/api/notificar).
  */
 object NtfySender {
+
+    @Volatile
+    internal var ntfyBaseUrl: String = BuildConfig.NTFY_BASE_URL
+
+    @Volatile
+    internal var apiBaseUrl: String = BuildConfig.API_BASE_URL
+
+    @Volatile
+    internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
@@ -31,10 +41,10 @@ object NtfySender {
         title: String,
         message: String,
         priority: String = "high"
-    ): Result<Boolean> = withContext(Dispatchers.IO) {
+    ): Result<Boolean> = withContext(ioDispatcher) {
         runCatching {
             val topic = NtfyTopics.generate(email)
-            val url = "${BuildConfig.NTFY_BASE_URL.trimEnd('/')}/$topic"
+            val url = "${ntfyBaseUrl.trimEnd('/')}/$topic"
 
             val body = message.toRequestBody("text/plain; charset=utf-8".toMediaTypeOrNull())
             val request = Request.Builder()
@@ -61,16 +71,16 @@ object NtfySender {
         title: String,
         message: String,
         priority: String = "high"
-    ): Result<Boolean> = withContext(Dispatchers.IO) {
+    ): Result<Boolean> = withContext(ioDispatcher) {
         runCatching {
             val bearer = SessionTokenHolder.bearerOrNull()
                 ?: throw IllegalStateException("Se requiere sesión autenticada JWT para usar /api/notificar")
-            val url = "${BuildConfig.API_BASE_URL.trimEnd('/')}/api/notificar"
-            val json = JSONObject().apply {
-                put("email", email)
-                put("title", title)
-                put("message", message)
-                put("priority", priority)
+            val url = "${apiBaseUrl.trimEnd('/')}/api/notificar"
+            val json = JsonObject().apply {
+                addProperty("email", email)
+                addProperty("title", title)
+                addProperty("message", message)
+                addProperty("priority", priority)
             }.toString()
 
             val body = json.toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull())

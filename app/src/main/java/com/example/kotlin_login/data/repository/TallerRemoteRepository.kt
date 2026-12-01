@@ -2,14 +2,15 @@ package com.example.kotlin_login.data.repository
 
 import com.example.kotlin_login.core.jwt.SessionTokenHolder
 import com.example.kotlin_login.domain.model.TallerEvento
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
-import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 data class RemoteUserItem(
@@ -27,6 +28,9 @@ data class RemoteUserItem(
 object TallerRemoteRepository {
 
     private const val WEB_API_BASE = "https://sync-pass-web-rho.vercel.app"
+
+    @Volatile
+    internal var apiBaseUrl: String = WEB_API_BASE
 
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
@@ -58,16 +62,16 @@ object TallerRemoteRepository {
     suspend fun fetchTalleres(): List<TallerEvento> = withContext(Dispatchers.IO) {
         runCatching {
             val req = Request.Builder()
-                .url("$WEB_API_BASE/api/talleres")
+                .url("${apiBaseUrl.trimEnd('/')}/api/talleres")
                 .header("Accept", "application/json")
                 .get()
                 .build()
             httpClient.newCall(req).execute().use { res ->
                 if (res.isSuccessful) {
                     val bodyStr = res.body?.string().orEmpty()
-                    val json = JSONObject(bodyStr)
-                    val arr = json.optJSONArray("datos")
-                    if (arr != null && arr.length() > 0) {
+                    val json = JsonParser.parseString(bodyStr).asJsonObject
+                    val arr = json.getAsJsonArray("datos")
+                    if (arr != null && arr.size() > 0) {
                         return@withContext parseTalleresArray(arr)
                     }
                 }
@@ -84,22 +88,22 @@ object TallerRemoteRepository {
         currentList: List<TallerEvento>
     ): List<TallerEvento> = withContext(Dispatchers.IO) {
         runCatching {
-            val payload = JSONObject().apply {
-                put("name", nombre.trim())
-                put("location", lugar.trim())
-                put("date", fechaHora.trim())
-                put("capacity", cuposMaximos)
-                put("status", "Activo")
+            val payload = JsonObject().apply {
+                addProperty("name", nombre.trim())
+                addProperty("location", lugar.trim())
+                addProperty("date", fechaHora.trim())
+                addProperty("capacity", cuposMaximos)
+                addProperty("status", "Activo")
             }
             val req = Request.Builder()
-                .url("$WEB_API_BASE/api/talleres")
+                .url("${apiBaseUrl.trimEnd('/')}/api/talleres")
                 .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
             httpClient.newCall(req).execute().use { res ->
                 if (res.isSuccessful) {
-                    val json = JSONObject(res.body?.string().orEmpty())
-                    val arr = json.optJSONArray("talleres")
-                    if (arr != null && arr.length() > 0) {
+                    val json = JsonParser.parseString(res.body?.string().orEmpty()).asJsonObject
+                    val arr = json.getAsJsonArray("talleres")
+                    if (arr != null && arr.size() > 0) {
                         return@withContext parseTalleresArray(arr)
                     }
                 }
@@ -114,13 +118,13 @@ object TallerRemoteRepository {
     ): List<TallerEvento> = withContext(Dispatchers.IO) {
         runCatching {
             val req = Request.Builder()
-                .url("$WEB_API_BASE/api/talleres?id=$tallerId")
+                .url("${apiBaseUrl.trimEnd('/')}/api/talleres?id=$tallerId")
                 .delete()
                 .build()
             httpClient.newCall(req).execute().use { res ->
                 if (res.isSuccessful) {
-                    val json = JSONObject(res.body?.string().orEmpty())
-                    val arr = json.optJSONArray("talleres")
+                    val json = JsonParser.parseString(res.body?.string().orEmpty()).asJsonObject
+                    val arr = json.getAsJsonArray("talleres")
                     if (arr != null) {
                         return@withContext parseTalleresArray(arr)
                     }
@@ -133,15 +137,15 @@ object TallerRemoteRepository {
     suspend fun fetchUsuarios(): List<RemoteUserItem> = withContext(Dispatchers.IO) {
         runCatching {
             val req = Request.Builder()
-                .url("$WEB_API_BASE/api/usuarios")
+                .url("${apiBaseUrl.trimEnd('/')}/api/usuarios")
                 .header("Accept", "application/json")
                 .get()
                 .build()
             httpClient.newCall(req).execute().use { res ->
                 if (res.isSuccessful) {
-                    val json = JSONObject(res.body?.string().orEmpty())
-                    val arr = json.optJSONArray("datos")
-                    if (arr != null && arr.length() > 0) {
+                    val json = JsonParser.parseString(res.body?.string().orEmpty()).asJsonObject
+                    val arr = json.getAsJsonArray("datos")
+                    if (arr != null && arr.size() > 0) {
                         return@withContext parseUsuariosArray(arr)
                     }
                 }
@@ -154,18 +158,35 @@ object TallerRemoteRepository {
         )
     }
 
-    private fun parseTalleresArray(arr: JSONArray): List<TallerEvento> {
+    private fun JsonObject.str(key: String, default: String = ""): String {
+        val el = get(key) ?: return default
+        return if (el.isJsonPrimitive && el.asString.isNotBlank()) el.asString else default
+    }
+
+    private fun JsonObject.intVal(key: String, default: Int): Int {
+        val el = get(key) ?: return default
+        return if (el.isJsonPrimitive) runCatching { el.asInt }.getOrDefault(default) else default
+    }
+
+    private fun JsonObject.boolVal(key: String, default: Boolean): Boolean {
+        val el = get(key) ?: return default
+        return if (el.isJsonPrimitive) runCatching { el.asBoolean }.getOrDefault(default) else default
+    }
+
+    private fun parseTalleresArray(arr: JsonArray): List<TallerEvento> {
         val result = mutableListOf<TallerEvento>()
-        for (i in 0 until arr.length()) {
-            val obj = arr.optJSONObject(i) ?: continue
-            val id = obj.optString("id", "T-${100 + i}")
-            val nombre = obj.optString("name").ifBlank { obj.optString("nombre", "Taller Comunitario") }
-            val lugar = obj.optString("location").ifBlank { obj.optString("lugar", "Sede Vecinal") }
-            val fechaHora = obj.optString("date").ifBlank { obj.optString("fechaHora", "Hoy, 15:00 hrs") }
-            val cuposMax = obj.optInt("capacity", obj.optInt("cuposMaximos", 30))
-            val cuposOcup = obj.optInt("attendeesCount", obj.optInt("cuposOcupados", 0))
-            val estado = obj.optString("status").ifBlank { obj.optString("estado", "Activo") }
-            val qr = obj.optString("qrCode").ifBlank { "SYNCPASS-EVENT-$id" }
+        for (i in 0 until arr.size()) {
+            val elem = arr.get(i)
+            if (!elem.isJsonObject) continue
+            val obj = elem.asJsonObject
+            val id = obj.str("id", "T-${100 + i}")
+            val nombre = obj.str("name").ifBlank { obj.str("nombre", "Taller Comunitario") }
+            val lugar = obj.str("location").ifBlank { obj.str("lugar", "Sede Vecinal") }
+            val fechaHora = obj.str("date").ifBlank { obj.str("fechaHora", "Hoy, 15:00 hrs") }
+            val cuposMax = obj.intVal("capacity", obj.intVal("cuposMaximos", 30))
+            val cuposOcup = obj.intVal("attendeesCount", obj.intVal("cuposOcupados", 0))
+            val estado = obj.str("status").ifBlank { obj.str("estado", "Activo") }
+            val qr = obj.str("qrCode").ifBlank { "SYNCPASS-EVENT-$id" }
             result.add(
                 TallerEvento(
                     id = id,
@@ -183,11 +204,13 @@ object TallerRemoteRepository {
         return result
     }
 
-    private fun parseUsuariosArray(arr: JSONArray): List<RemoteUserItem> {
+    private fun parseUsuariosArray(arr: JsonArray): List<RemoteUserItem> {
         val result = mutableListOf<RemoteUserItem>()
-        for (i in 0 until arr.length()) {
-            val obj = arr.optJSONObject(i) ?: continue
-            val roleRaw = obj.optString("role", "volunteer")
+        for (i in 0 until arr.size()) {
+            val elem = arr.get(i)
+            if (!elem.isJsonObject) continue
+            val obj = elem.asJsonObject
+            val roleRaw = obj.str("role", "volunteer")
             val roleLabel = when (roleRaw.lowercase()) {
                 "admin", "administrador" -> "Administrador General"
                 "coordinator", "docente" -> "Docente / Coordinador"
@@ -196,11 +219,11 @@ object TallerRemoteRepository {
             }
             result.add(
                 RemoteUserItem(
-                    id = obj.optString("id", "usr-$i"),
-                    nombre = obj.optString("nombre", obj.optString("email", "Usuario")),
-                    email = obj.optString("email", "usuario@duocuc.cl"),
+                    id = obj.str("id", "usr-$i"),
+                    nombre = obj.str("nombre", obj.str("email", "Usuario")),
+                    email = obj.str("email", "usuario@duocuc.cl"),
                     role = roleLabel,
-                    activo = obj.optBoolean("activo", true)
+                    activo = obj.boolVal("activo", true)
                 )
             )
         }
