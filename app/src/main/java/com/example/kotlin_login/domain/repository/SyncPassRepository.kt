@@ -1,8 +1,8 @@
 package com.example.kotlin_login.domain.repository
 
-import com.example.kotlin_login.data.repository.RemoteUserItem
 import com.example.kotlin_login.domain.model.AsistenciaRegistro
 import com.example.kotlin_login.domain.model.EncuestaSatisfaccion
+import com.example.kotlin_login.domain.model.RemoteUserItem
 import com.example.kotlin_login.domain.model.TallerEvento
 
 /**

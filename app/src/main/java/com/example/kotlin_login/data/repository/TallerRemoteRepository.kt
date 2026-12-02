@@ -1,6 +1,7 @@
 package com.example.kotlin_login.data.repository
 
 import com.example.kotlin_login.core.jwt.SessionTokenHolder
+import com.example.kotlin_login.domain.model.RemoteUserItem
 import com.example.kotlin_login.domain.model.TallerEvento
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
@@ -12,14 +13,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
-
-data class RemoteUserItem(
-    val id: String,
-    val nombre: String,
-    val email: String,
-    val role: String,
-    val activo: Boolean
-)
 
 /**
  * Repositorio remoto compartido entre SyncPass-Web y SyncPass-Android.

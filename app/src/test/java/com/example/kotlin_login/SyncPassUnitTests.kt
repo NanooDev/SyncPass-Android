@@ -28,7 +28,6 @@ import com.example.kotlin_login.data.remote.UserDto
 import com.example.kotlin_login.data.remote.UsuarioRemoteDto
 import com.example.kotlin_login.data.remote.UsuariosResponseDto
 import com.example.kotlin_login.data.repository.AuthRepository
-import com.example.kotlin_login.data.repository.RemoteUserItem
 import com.example.kotlin_login.data.repository.SyncPassRepositoryImpl
 import com.example.kotlin_login.di.DatabaseModule
 import com.example.kotlin_login.di.NetworkModule
@@ -36,6 +35,7 @@ import com.example.kotlin_login.di.RepositoryModule
 import com.example.kotlin_login.domain.model.AsistenciaRegistro
 import com.example.kotlin_login.domain.model.EncuestaSatisfaccion
 import com.example.kotlin_login.domain.model.ProyectoComunitario
+import com.example.kotlin_login.domain.model.RemoteUserItem
 import com.example.kotlin_login.domain.model.TallerEvento
 import com.example.kotlin_login.domain.model.UserRole
 import com.example.kotlin_login.feature.notificaciones.NtfyTopics
@@ -661,5 +661,16 @@ class SyncPassUnitTests {
         assertEquals(9, userDto.id)
         val regReq = RegisterRequest(nombre = "N", email = "e@duoc.cl", password = "123")
         assertEquals("register", regReq.action)
+
+        // Prefijo QR en minúsculas se remueve sin dejar "qr-" + escape CSV de comillas/saltos
+        val qrLower = QrCameraHardwareHelper.procesarCodigoEscaneado("qr-00105")
+        assertEquals("00105", qrLower.codigoNormalizado)
+        assertTrue(qrLower.esQrInstitucional)
+        val csvEsc = ActaStorageHelper.generarContenidoCsv(
+            TallerEvento("T-CSV", "P1", "Taller \"Sur\"", "Hoy", "Maipú", 20, 1, "QR", "Activo"),
+            listOf(AsistenciaRegistro("A-CSV", "T-CSV", "BEN-00105", "Ana\n\"Sol\"", 1L, "QR", true))
+        )
+        assertTrue(csvEsc.contains("\"Taller \"\"Sur\"\"\""))
+        assertTrue(csvEsc.contains("\"Ana \"\"Sol\"\"\""))
     }
 }

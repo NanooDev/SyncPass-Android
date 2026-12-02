@@ -4,6 +4,16 @@ Todos los cambios relevantes de la aplicación móvil nativa (**Kotlin + Jetpack
 
 ---
 
+## [2.2.0] — 2026-12-02 *(Auditoría Codex/OpenCode + Limpieza Clean Architecture)*
+
+### Mejorado y Corregido
+- **Pureza estricta `domain/` sin importar `data/`:** `RemoteUserItem` movido desde `data/repository/TallerRemoteRepository.kt` hacia `domain/model/SyncPassModels.kt`; `domain/repository/SyncPassRepository.kt` tiene **0 dependencias** hacia capas `data/` o `ui/`.
+- **`QrCameraHardwareHelper.kt`:** eliminación case-insensitive de prefijos (`qr-` / `syncpass-beneficiario-`) usando `substring(...)` para evitar prefijos residuales en minúsculas.
+- **`ActaStorageHelper.kt`:** escape RFC-style de comillas dobles y saltos de línea (`csvEscape`) en exportación de actas CSV (`filesDir`).
+- **Verificación y AAB:** **30/30 pruebas unitarias**, **85.52% instrucciones (`11849/13856`)**, **94.69% líneas (`1676/1770`)**, **62.21% complejidad WMC (`586/942`)** y `app-release.aab` recompilado y firmado (`14.137.675` B).
+
+---
+
 ## [2.1.0] — 2026-12-01
 
 ### Plan de Alineación con Rúbrica y Guía Final (`android-guia-final` / Clase 26-11)

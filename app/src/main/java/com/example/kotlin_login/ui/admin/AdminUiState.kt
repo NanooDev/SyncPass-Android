@@ -1,6 +1,6 @@
 package com.example.kotlin_login.ui.admin
 
-import com.example.kotlin_login.data.repository.RemoteUserItem
+import com.example.kotlin_login.domain.model.RemoteUserItem
 
 data class AdminMetric(val label: String, val value: String, val detail: String)
 

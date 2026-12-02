@@ -37,7 +37,7 @@ Siguiendo la arquitectura en capas enseñada en clases (**Inversión de Dependen
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebug --console=plain
 ```
-* **Cobertura JaCoCo verificada:** **85.48% de instrucciones (`11800/13805`)** y **94.68% de líneas (`1674/1768`)** (`89/92` clases), superando ampliamente el mínimo exigido (`30%`).
+* **Cobertura JaCoCo verificada:** **85.52% de instrucciones (`11849/13856`)**, **94.69% de líneas (`1676/1770`)** y **62.21% de complejidad WMC (`586/942`)** (`89/92` clases), superando ampliamente el mínimo exigido (`30%`).
 * **Reporte HTML JaCoCo:** `app/build/reports/jacoco/jacocoTestReport/html/index.html`
 
 ---
@@ -45,8 +45,8 @@ Siguiendo la arquitectura en capas enseñada en clases (**Inversión de Dependen
 ## 2. Pruebas Unitarias y de Seguridad en Web React + API (`SyncPass-Web`)
 
 * **Framework Frontend / Vercel API:** Vitest + React Testing Library (`jsdom` + `@vitest-environment node` para `api/*.test.ts`) + `@vitest/coverage-v8`.
-* **Cobertura medida (`npm run cover`):** **58 pruebas unitarias y de API en 18 archivos (`100% passing`)**, con **85.86% de statements** / **88.91% de líneas** globales y **100% por componente atómico** (`StatusBadge`, `MetricCard`, `WorkshopSummaryBanner`, `PageShell`, `UserCard`).
-* **BFF Spring Boot (`bff/`):** `.\gradlew.bat test jacocoTestReport` (**17/17 pruebas**, `94.61%` instrucciones / `93.41%` líneas / `69.4%` complejidad).
+* **Cobertura medida (`npm run cover`):** **59 pruebas unitarias y de API en 18 archivos (`100% passing`)**, con **85.90% de statements** / **88.94% de líneas** globales y **100% por componente atómico** (`StatusBadge`, `MetricCard`, `WorkshopSummaryBanner`, `PageShell`, `UserCard`).
+* **BFF Spring Boot (`bff/`):** `.\gradlew.bat test jacocoTestReport` (**17/17 pruebas**, `94.66%` instrucciones / `93.51%` líneas / `69.57%` complejidad WMC `96/138`).
 * **Comando:**
 ```powershell
 npm run cover

@@ -11,6 +11,7 @@ import com.example.kotlin_login.data.remote.EncuestaRequestDto
 import com.example.kotlin_login.data.remote.TallerRemoteDto
 import com.example.kotlin_login.domain.model.AsistenciaRegistro
 import com.example.kotlin_login.domain.model.EncuestaSatisfaccion
+import com.example.kotlin_login.domain.model.RemoteUserItem
 import com.example.kotlin_login.domain.model.TallerEvento
 import com.example.kotlin_login.domain.repository.SyncPassRepository
 import java.util.UUID

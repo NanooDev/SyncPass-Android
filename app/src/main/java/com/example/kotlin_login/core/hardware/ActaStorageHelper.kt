@@ -11,6 +11,11 @@ import java.io.File
  */
 object ActaStorageHelper {
 
+    private fun csvEscape(value: String): String {
+        val sanitized = value.replace("\"", "\"\"").replace("\r", " ").replace("\n", " ")
+        return "\"$sanitized\""
+    }
+
     fun generarContenidoCsv(
         taller: TallerEvento,
         asistencias: List<AsistenciaRegistro>
@@ -19,7 +24,7 @@ object ActaStorageHelper {
         sb.appendLine("ID_REGISTRO,ID_TALLER,NOMBRE_TALLER,IDENTIFICADOR,BENEFICIARIO,METODO,LATITUD,LONGITUD,DISTANCIA_M,VALIDACION,SINCRONIZADO")
         asistencias.forEach { a ->
             sb.appendLine(
-                "${a.id},${taller.id},\"${taller.nombre}\",${a.rut},\"${a.nombreBeneficiario}\",${a.metodo},${a.latitud},${a.longitud},${a.distanciaMetros},${a.estadoValidacion},${a.sincronizado}"
+                "${a.id},${taller.id},${csvEscape(taller.nombre)},${csvEscape(a.rut)},${csvEscape(a.nombreBeneficiario)},${a.metodo},${a.latitud},${a.longitud},${a.distanciaMetros},${a.estadoValidacion},${a.sincronizado}"
             )
         }
         return sb.toString()

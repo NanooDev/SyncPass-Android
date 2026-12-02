@@ -57,3 +57,11 @@ data class EncuestaSatisfaccion(
     val sincronizado: Boolean = true,
     val deviceId: String = "ANDROID-SYNCPASS-01"
 )
+
+data class RemoteUserItem(
+    val id: String,
+    val nombre: String,
+    val email: String,
+    val role: String,
+    val activo: Boolean
+)

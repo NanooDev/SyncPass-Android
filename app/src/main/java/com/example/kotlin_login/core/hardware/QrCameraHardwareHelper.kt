@@ -38,9 +38,9 @@ object QrCameraHardwareHelper {
 
         val codigo = when {
             clean.startsWith("SYNCPASS-BENEFICIARIO-", ignoreCase = true) ->
-                clean.removePrefix("SYNCPASS-BENEFICIARIO-")
+                clean.substring("SYNCPASS-BENEFICIARIO-".length).ifBlank { "BEN-00101" }
             clean.startsWith("QR-", ignoreCase = true) ->
-                clean.removePrefix("QR-")
+                clean.substring("QR-".length).ifBlank { "BEN-00101" }
             clean.isNotBlank() -> clean
             else -> "BEN-00101"
         }
