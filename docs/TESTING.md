@@ -45,8 +45,8 @@ Siguiendo la arquitectura en capas enseñada en clases (**Inversión de Dependen
 ## 2. Pruebas Unitarias y de Seguridad en Web React + API (`SyncPass-Web`)
 
 * **Framework Frontend / Vercel API:** Vitest + React Testing Library (`jsdom` + `@vitest-environment node` para `api/*.test.ts`) + `@vitest/coverage-v8`.
-* **Cobertura medida (`npm run cover`):** **57 pruebas unitarias y de API en 18 archivos (`100% passing`)**, con **85.79% de statements** / **88.82% de líneas** globales y **100% por componente atómico** (`StatusBadge`, `MetricCard`, `WorkshopSummaryBanner`, `PageShell`, `UserCard`).
-* **BFF Spring Boot (`bff/`):** `.\gradlew.bat test jacocoTestReport` (`94.37%` instrucciones / `93.02%` líneas).
+* **Cobertura medida (`npm run cover`):** **58 pruebas unitarias y de API en 18 archivos (`100% passing`)**, con **85.86% de statements** / **88.91% de líneas** globales y **100% por componente atómico** (`StatusBadge`, `MetricCard`, `WorkshopSummaryBanner`, `PageShell`, `UserCard`).
+* **BFF Spring Boot (`bff/`):** `.\gradlew.bat test jacocoTestReport` (**17/17 pruebas**, `94.61%` instrucciones / `93.41%` líneas / `69.4%` complejidad).
 * **Comando:**
 ```powershell
 npm run cover
