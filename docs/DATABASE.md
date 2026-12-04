@@ -11,7 +11,7 @@ Declarado en `AppDatabase.kt`:
     exportSchema = false
 )
 ```
-> **Nota técnica:** `AppDatabase` extiende `RoomDatabaseContract` e implementa `SyncPassDao` sobre almacenes thread-safe `CopyOnWriteArrayList` para permitir compilación y pruebas JVM rápidas sin emulador/KSP de Room, manteniendo los mappers `toDomain()` / `toEntity()` y las anotaciones `@Entity` y `@Dao` listas para activar `Room.databaseBuilder(...)` (ver [ADR-0004](./adr/0004-offline-first-room-contract-and-sync.md)).
+> **Nota técnica:** `AppDatabase` extiende `RoomDatabaseContract` e implementa `SyncPassDao` combinando listas `CopyOnWriteArrayList` en memoria con serialización JSON atómica hacia disco (`syncpass_offline_db.json` en `Context.filesDir`, inicializada vía `DatabaseModule.init(applicationContext)`), manteniendo los mappers `toDomain()` / `toEntity()` y las anotaciones `@Entity` / `@Database` listas sin KSP/kapt bajo AGP 9 (ver [ADR-0004](./adr/0004-offline-first-room-contract-and-sync.md)).
 
 ## 2. Entidades (`SyncPassEntities.kt`)
 

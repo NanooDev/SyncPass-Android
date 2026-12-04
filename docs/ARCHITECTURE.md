@@ -5,7 +5,7 @@
 ## 1. Stack Técnico Verificado (`gradle/libs.versions.toml`)
 - **UI:** Jetpack Compose (Compose BOM `2026.02.01`) + Material Design 3 + fuente offline `Plus Jakarta Sans`.
 - **Arquitectura:** MVVM + Clean Architecture en módulo `:app` + librería local `:cognito-auth`.
-- **Persistencia local:** Room (`room-common 2.8.5`, contrato `@Database` en `RoomDatabaseContract` v2).
+- **Persistencia local:** Contrato Room (`room-common 2.8.5`, `@Database` en `RoomDatabaseContract` v2) respaldado en disco vía `AppDatabase(storageFile)` (JSON atómico en `Context.filesDir`).
 - **Red y Auth:** Retrofit `3.0.0` (`converter-gson`), OkHttp `5.5.0` (`logging-interceptor`), AppAuth `0.11.1` (Cognito PKCE).
 - **Asincronía y Navegación:** Kotlin Coroutines `1.11.0` (`StateFlow`), Jetpack Navigation Compose `2.8.8`.
 - **Build & Tooling:** AGP `9.3.3`, Kotlin `2.2.10`, `compileSdk = 37`, `minSdk = 28`, `targetSdk = 36`, JaCoCo `0.8.12`.
@@ -19,7 +19,7 @@ com.example.kotlin_login/
 │   ├── config/                          # AppConfig (.env/BuildConfig), CognitoAppConfig
 │   ├── hardware/                        # LocationHardwareHelper, QrCameraHardwareHelper, ActaStorageHelper
 │   └── jwt/                             # JwtDecoder, SessionUser, SessionTokenHolder
-├── di/                                  # Inyección manual (@Singleton con by lazy)
+├── di/                                  # Inyección manual (object + by lazy, sin Hilt)
 │   ├── DatabaseModule.kt                # AppDatabase, SyncPassDao, SyncPassLocalDataSource
 │   ├── NetworkModule.kt                 # OkHttpClient (Bearer + redactHeader), Retrofit, SyncPassApiService
 │   └── RepositoryModule.kt              # Bind SyncPassRepository -> SyncPassRepositoryImpl

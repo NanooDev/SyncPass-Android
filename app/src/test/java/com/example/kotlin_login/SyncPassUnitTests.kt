@@ -673,4 +673,72 @@ class SyncPassUnitTests {
         assertTrue(csvEsc.contains("\"Taller \"\"Sur\"\"\""))
         assertTrue(csvEsc.contains("\"Ana \"\"Sol\"\"\""))
     }
+
+    @Test
+    fun appDatabasePersisteRegistrosOfflineEnDiscoTrasReinicioYRepositoryModuleProveeAuthRepo() = runTest {
+        val tempDir = java.nio.file.Files.createTempDirectory("syncpass_db_test").toFile()
+        val dbFile = java.io.File(tempDir, "syncpass_offline_db.json")
+        try {
+            val firstDb = AppDatabase(storageFile = dbFile)
+            firstDb.upsertTaller(
+                com.example.kotlin_login.data.local.TallerEntity(
+                    id = "T-DISK-1",
+                    proyectoId = "P1",
+                    nombre = "Taller Persistente Offline",
+                    fechaHora = "Hoy",
+                    lugar = "Sede Maipú",
+                    cuposMaximos = 25,
+                    cuposOcupados = 1,
+                    codigoQr = "EVT-DISK-1",
+                    estado = "Activo",
+                    sincronizado = false
+                )
+            )
+            firstDb.upsertAsistencia(
+                com.example.kotlin_login.data.local.AsistenciaEntity(
+                    id = "A-DISK-1",
+                    tallerId = "T-DISK-1",
+                    rut = "BEN-DISK-1",
+                    nombreBeneficiario = "Vecino Persistido",
+                    timestamp = 1790000000000L,
+                    metodo = "QR",
+                    sincronizado = false,
+                    latitud = -33.5012,
+                    longitud = -70.6890,
+                    distanciaMetros = 12,
+                    estadoValidacion = "valido",
+                    deviceId = "ANDROID-TEST"
+                )
+            )
+            firstDb.upsertEncuesta(
+                com.example.kotlin_login.data.local.EncuestaEntity(
+                    id = "E-DISK-1",
+                    tallerId = "T-DISK-1",
+                    rutBeneficiario = "BEN-DISK-1",
+                    calificacionEstrellas = 5,
+                    utilidad = 5,
+                    comentarios = "Guardada sin internet",
+                    timestamp = 1790000000100L,
+                    sincronizado = false,
+                    deviceId = "ANDROID-TEST"
+                )
+            )
+
+            // Simular reinicio completo creando una nueva instancia de AppDatabase apuntando al mismo archivo
+            val reopenedDb = AppDatabase(storageFile = dbFile)
+            assertTrue(reopenedDb.getAllTalleres().any { it.id == "T-DISK-1" && !it.sincronizado })
+            assertTrue(reopenedDb.getPendingAsistencias().any { it.id == "A-DISK-1" && !it.sincronizado })
+            assertTrue(reopenedDb.getPendingEncuestas().any { it.id == "E-DISK-1" && !it.sincronizado })
+
+            reopenedDb.markAsistenciasSynced(listOf("A-DISK-1"))
+            reopenedDb.markEncuestasSynced(listOf("E-DISK-1"))
+            val thirdDb = AppDatabase(storageFile = dbFile)
+            assertFalse(thirdDb.getPendingAsistencias().any { it.id == "A-DISK-1" })
+            assertFalse(thirdDb.getPendingEncuestas().any { it.id == "E-DISK-1" })
+            assertNotNull(RepositoryModule.provideAuthRepository())
+        } finally {
+            dbFile.delete()
+            tempDir.deleteRecursively()
+        }
+    }
 }

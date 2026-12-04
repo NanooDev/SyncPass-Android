@@ -28,6 +28,7 @@ import com.example.kotlin_login.core.config.CognitoAppConfig
 import com.example.kotlin_login.core.jwt.JwtDecoder
 import com.example.kotlin_login.core.jwt.SessionPersistence
 import com.example.kotlin_login.core.jwt.SessionTokenHolder
+import com.example.kotlin_login.di.DatabaseModule
 import com.example.kotlin_login.feature.notificaciones.NotificationService
 import com.example.kotlin_login.ui.navigation.AppNavHost
 import com.example.kotlin_login.ui.navigation.AppScreen
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        DatabaseModule.init(applicationContext)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }

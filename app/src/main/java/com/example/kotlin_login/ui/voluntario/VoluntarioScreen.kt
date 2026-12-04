@@ -1,5 +1,9 @@
 package com.example.kotlin_login.ui.voluntario
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.kotlin_login.ui.components.QrScannerView
 import com.example.kotlin_login.ui.components.SyncPassBottomBar
@@ -75,6 +80,11 @@ fun VoluntarioScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val sensorPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        viewModel.onRefreshHardwareSensors(context)
+    }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var filterTab by rememberSaveable { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
@@ -389,7 +399,27 @@ fun VoluntarioScreen(
                                 }
                             }
                             OutlinedButton(
-                                onClick = { viewModel.onRefreshHardwareSensors(context) },
+                                onClick = {
+                                    val hasFine = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.ACCESS_FINE_LOCATION
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    val hasCam = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.CAMERA
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (hasFine && hasCam) {
+                                        viewModel.onRefreshHardwareSensors(context)
+                                    } else {
+                                        sensorPermissionLauncher.launch(
+                                            arrayOf(
+                                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                                                Manifest.permission.CAMERA
+                                            )
+                                        )
+                                    }
+                                },
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text(

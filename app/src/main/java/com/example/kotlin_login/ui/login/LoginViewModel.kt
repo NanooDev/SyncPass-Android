@@ -3,10 +3,10 @@ package com.example.kotlin_login.ui.login
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.kotlin_login.core.jwt.JwtDecoder
-import com.example.kotlin_login.data.remote.RetrofitClient
 import com.example.kotlin_login.data.repository.AuthClientException
 import com.example.kotlin_login.data.repository.AuthRepository
 import com.example.kotlin_login.data.repository.AuthServerUnavailableException
+import com.example.kotlin_login.di.RepositoryModule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class LoginViewModel(
-    private val repository: AuthRepository = AuthRepository(RetrofitClient.authApi)
+    private val repository: AuthRepository = RepositoryModule.provideAuthRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())

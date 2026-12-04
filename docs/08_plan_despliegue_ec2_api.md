@@ -111,7 +111,7 @@ Restart=always
 RestartSec=10
 Environment="PORT=8080"
 Environment="COGNITO_USER_POOL_ID=us-east-1_RlB8Ft9Z2"
-Environment="COGNITO_CLIENT_ID=2988naivr3qfmjhhm35k5lubvd"
+Environment="COGNITO_CLIENT_ID=3mj7vlbck4slvhijbfekga5ta3"
 
 [Install]
 WantedBy=multi-user.target

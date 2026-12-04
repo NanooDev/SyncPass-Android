@@ -29,7 +29,7 @@ SyncPass contempla **4 roles** con vistas y funcionalidades específicas:
 
 - **Autenticación con JWT**: Inicio de sesión centralizado conectado al backend (`/auth/login`).
 - **Acreditación con QR**: Generación y escaneo de códigos QR para registrar asistencias de forma rápida y segura.
-- **Modo offline-first**: Uso de **Room/SQLite** local para guardar registros en terreno. Al recuperar conexión, estos se sincronizan con el backend.
+- **Modo offline-first**: Persistencia local en disco (`AppDatabase` JSON en `Context.filesDir` con contrato `@Database`) para guardar registros en terreno. Al recuperar conexión, estos se sincronizan con el backend.
 - **Registro de asistencia**: Control detallado por evento/taller con fecha, hora, usuario y estado de sincronización.
 - **Encuestas de valoración**: Permite a los beneficiarios evaluar la actividad al momento.
 - **Auditoría de sincronización**: Seguimiento de qué registros fueron creados localmente, cuándo se sincronizaron y desde qué dispositivo.
@@ -42,7 +42,7 @@ SyncPass se compone de tres piezas principales:
 | Componente | Descripción |
 |---|---|
 | **Aplicación Móvil (Android)** | Desarrollada en Kotlin con Jetpack Compose. Implementa MVVM, ViewModel + StateFlow, Retrofit, Room y decodificación JWT. |
-| **Backend REST API** | Expone los endpoints para autenticación, proyectos, eventos, asistencias, encuestas y sincronización. Desplegado en Linode/AWS EC2. |
+| **Backend REST API** | Expone los endpoints para autenticación, proyectos, eventos, asistencias, encuestas y sincronización (Vercel Serverless `/api/*` + BFF Spring Boot `bff/` para AWS EC2). |
 | **Base de Datos** | PostgreSQL (orientado a Supabase). Modelo relacional documentado en [`syncpass-ddl.sql`](syncpass-ddl.sql), con campos `is_synced`, `created_locally_at`, `synced_at` y `device_id` pensados para sincronización offline. |
 
 ## Tecnologías utilizadas
@@ -51,11 +51,11 @@ SyncPass se compone de tres piezas principales:
 - **Kotlin** + **Jetpack Compose** + **Material 3**
 - **Arquitectura MVVM** (ViewModel, StateFlow, UiState)
 - **Retrofit 2** + **OkHttp 3** + **Gson** para consumo REST
-- **Room / SQLite** para persistencia offline
+- **AppDatabase (`RoomDatabaseContract` v2 + JSON en `Context.filesDir`)** para persistencia offline durable
 - **JWT Decoder** para extracción de claims (`sub`, `role`, `authorities`)
 
-### Web (Frontend complementario)
-- **React** + **TypeScript** + **Wouter** (`proyecto-react-fs2`)
+### Web (Frontend en `SyncPass-Web`)
+- **React 19** + **TypeScript** + **Wouter** + **Atomic Design** + **Tailwind CSS v4** (`SyncPass-Web`)
 
 ### Backend & Base de Datos
 - **API REST** (Node/Express u equivalente según despliegue)

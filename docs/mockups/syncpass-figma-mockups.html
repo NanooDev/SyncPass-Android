@@ -433,18 +433,19 @@
 
     <!-- Frame Switcher Buttons -->
     <div class="figma-toolbar-center">
-      <button class="filter-btn active" onclick="filterFrame('all')">Ver Todos (Board)</button>
-      <button class="filter-btn" onclick="filterFrame('login')">0. Login</button>
-      <button class="filter-btn" onclick="filterFrame('docente')">1. Docente</button>
-      <button class="filter-btn" onclick="filterFrame('voluntario')">2. Voluntario</button>
-      <button class="filter-btn" onclick="filterFrame('beneficiario')">3. Beneficiario</button>
-      <button class="filter-btn" onclick="filterFrame('admin')">4. Admin</button>
+      <button class="filter-btn active" onclick="filterFrame('all', this)">Ver Todos (Board)</button>
+      <button class="filter-btn" onclick="filterFrame('login', this)">0. Login</button>
+      <button class="filter-btn" onclick="filterFrame('home', this)">0B. Home</button>
+      <button class="filter-btn" onclick="filterFrame('docente', this)">1. Docente</button>
+      <button class="filter-btn" onclick="filterFrame('voluntario', this)">2. Voluntario</button>
+      <button class="filter-btn" onclick="filterFrame('beneficiario', this)">3. Beneficiario</button>
+      <button class="filter-btn" onclick="filterFrame('admin', this)">4. Admin</button>
     </div>
 
     <div class="figma-toolbar-right">
       <span>100% Zoom</span>
       <span>|</span>
-      <span>4 ROLES • 4 VISTAS</span>
+      <span>6 PANTALLAS · 4 ROLES</span>
     </div>
   </header>
 
@@ -522,14 +523,62 @@
             </div>
 
             <div style="font-size: 10px; color: #94A3B8; text-align: center; margin-top: 12px;">
-              API Auth: Linode / AWS EC2 JWT Service
+              Auth: AWS Cognito PKCE + Vercel/EC2 API
             </div>
           </div>
         </div>
 
         <div class="figma-note">
-          <div class="figma-note-title">📌 Nota Wireframe 00</div>
-          Autenticación JWT unificada. Al decodificar el payload JWT, se obtiene <code>role</code> y la aplicación redirige a la vista correspondiente.
+          <div class="figma-note-title">📌 Nota Wireframe 00 (`LoginScreen`)</div>
+          Autenticación unificada (Credenciales + Cognito Hosted UI). Decodifica JWT en <code>JwtDecoder</code> y despacha a <code>HomeScreen</code> o directo al panel de rol.
+        </div>
+      </div>
+
+      <!-- ================= FRAME 0B: HOME / CREDENCIAL ================= -->
+      <div class="artboard" id="frame-home">
+        <div class="artboard-header">
+          <div class="artboard-tag">
+            <span class="frame-number">#0B</span>
+            <span>Hub Home &amp; Sesión (`HomeScreen`)</span>
+          </div>
+          <span class="artboard-dim">320 × 640</span>
+        </div>
+
+        <div class="phone-wireframe">
+          <div class="status-bar">
+            <span>09:41</span>
+            <span>📶 🔋 100%</span>
+          </div>
+
+          <div class="app-header">
+            <div>
+              <div class="app-brand">SyncPass <span class="role-badge">Sesión JWT</span></div>
+              <div style="font-size: 10px; color: #64748B;">Hub de Credencial y Despacho</div>
+            </div>
+            <span class="wf-badge-tag tag-green">Verificado</span>
+          </div>
+
+          <div class="phone-content">
+            <div class="wf-card">
+              <div class="wf-card-header">
+                <span class="wf-card-title">Identidad Activa</span>
+                <span class="wf-badge-tag tag-blue">Cognito PKCE</span>
+              </div>
+              <div class="wf-card-sub">mariano.acevedo@duocuc.cl</div>
+              <div style="font-size: 10px; color: #64748B;">Claims: username · sub · cognito:groups · exp</div>
+            </div>
+
+            <div class="wf-section-title">Accesos según Rol RBAC</div>
+            <button class="wf-btn" onclick="filterFrame('docente')">👨‍🏫 Abrir Panel Docente</button>
+            <button class="wf-btn wf-btn-secondary" onclick="filterFrame('voluntario')">📱 Abrir Acreditación Voluntario</button>
+            <button class="wf-btn wf-btn-secondary" onclick="filterFrame('beneficiario')">🎟️ Abrir Pase Beneficiario</button>
+            <button class="wf-btn wf-btn-secondary" onclick="filterFrame('admin')">🛡️ Abrir Gobernanza Admin</button>
+          </div>
+        </div>
+
+        <div class="figma-note">
+          <div class="figma-note-title">📌 Nota Wireframe 0B (`HomeScreen`)</div>
+          Decodifica el token activo con <code>HomeViewModel</code>, activa escucha SSE de alertas (<code>NotificationService</code>) y redirige por rol.
         </div>
       </div>
 
@@ -709,7 +758,7 @@
 
         <div class="figma-note">
           <div class="figma-note-title">📌 Requerimiento Móvil & Local</div>
-          Esta es la pantalla implementada en <strong>Android (Kotlin + Room)</strong>. Permite acreditación sin internet en sedes comunitarias y sincronización posterior con la API.
+          Esta es la pantalla implementada en <strong>Android (Kotlin + Persistencia Offline-First en disco + RoomContract)</strong>. Permite acreditación sin internet en sedes comunitarias y sincronización posterior con la API.
         </div>
       </div>
 
@@ -819,9 +868,9 @@
                 <span class="wf-badge-tag tag-green">En Línea</span>
               </div>
               <div style="font-size: 11px; color: #475569; display: flex; flex-direction: column; gap: 2px;">
-                <div>API Linode / AWS EC2: <strong>Activa (200 OK)</strong></div>
-                <div>PostgreSQL DB: <strong>Conectada</strong></div>
-                <div>Registros sincronizados: <strong>1.420 / 1.423</strong></div>
+                <div>API AWS EC2 / Vercel BFF: <strong>Integrada</strong></div>
+                <div>PostgreSQL Supabase: <strong>Conectada</strong></div>
+                <div>Registros locales: <strong>Persistidos en filesDir</strong></div>
               </div>
             </div>
 
@@ -830,20 +879,20 @@
             <!-- Sede 1 -->
             <div class="wf-card">
               <div class="wf-card-header">
-                <span class="wf-card-title">Sede San Joaquín</span>
+                <span class="wf-card-title">Sede Villa El Roble (Maipú)</span>
                 <span class="wf-badge-tag tag-blue">8 Talleres</span>
               </div>
-              <div class="wf-card-sub">Coord: Prof. Claudio Viajando</div>
+              <div class="wf-card-sub">Coord: Mariano Acevedo</div>
               <div style="font-size: 10px; color: #64748B;">45 Voluntarios activos</div>
             </div>
 
             <!-- Sede 2 -->
             <div class="wf-card">
               <div class="wf-card-header">
-                <span class="wf-card-title">Sede Plaza Vespucio</span>
+                <span class="wf-card-title">Sede Lo Espejo · San Bernardo</span>
                 <span class="wf-badge-tag tag-blue">5 Talleres</span>
               </div>
-              <div class="wf-card-sub">Coord: Escuela de Informática</div>
+              <div class="wf-card-sub">Coord: Álvaro León</div>
               <div style="font-size: 10px; color: #64748B;">30 Voluntarios activos</div>
             </div>
 
@@ -851,12 +900,12 @@
 
             <div class="wf-card" style="padding: 8px 10px;">
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 11px; font-weight: 600;">mariano_acevedo</span>
-                <span class="wf-badge-tag tag-gray">Voluntario / Dev</span>
+                <span style="font-size: 11px; font-weight: 600;">mariano.acevedo@duocuc.cl</span>
+                <span class="wf-badge-tag tag-gray">Docente / Admin</span>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-                <span style="font-size: 11px; font-weight: 600;">claudio_viajando</span>
-                <span class="wf-badge-tag tag-gray">Docente</span>
+                <span style="font-size: 11px; font-weight: 600;">alvaro.leon@duocuc.cl</span>
+                <span class="wf-badge-tag tag-gray">Voluntario</span>
               </div>
             </div>
 
@@ -875,7 +924,7 @@
 
         <div class="figma-note">
           <div class="figma-note-title">📌 Requerimiento Admin</div>
-          Control central de sedes, carreras, monitor de salud de las APIs en AWS/Linode y auditoría de sincronización entre el SQLite local de las apps y el backend central.
+          Control central de sedes, métricas globales, estado de conectividad y auditoría de sincronización entre el almacenamiento Offline local (<code>AppDatabase</code> en <code>filesDir</code>) y Supabase PostgreSQL.
         </div>
       </div>
 
@@ -883,21 +932,16 @@
   </main>
 
   <script>
-    function filterFrame(role) {
-      // Update buttons
-      document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-      event.target.classList.add('active');
+    function filterFrame(role, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
 
       const allFrames = document.querySelectorAll('.artboard');
       if (role === 'all') {
         allFrames.forEach(f => f.style.display = 'flex');
       } else {
         allFrames.forEach(f => {
-          if (f.id === 'frame-' + role) {
-            f.style.display = 'flex';
-          } else {
-            f.style.display = 'none';
-          }
+          f.style.display = (f.id === 'frame-' + role) ? 'flex' : 'none';
         });
       }
     }
