@@ -66,7 +66,7 @@ En la consola de AWS Cognito (versión Managed Login):
 | Parámetro | Valor para App Móvil Android | Valor para App Web React |
 |---|---|---|
 | **User Pool ID** | `us-east-1_RlB8Ft9Z2` | `us-east-1_RlB8Ft9Z2` |
-| **App Client ID** | `2988naivr3qfmjhhm35k5lubvd` | `2988naivr3qfmjhhm35k5lubvd` (o dedicado) |
+| **App Client ID** | `3mj7vlbck4slvhijbfekga5ta3` | `3mj7vlbck4slvhijbfekga5ta3` (`SyncPass-SPA`) |
 | **Client Secret** | Desactivado (None) | Desactivado (None) |
 | **Flujo OAuth** | Authorization Code Grant + PKCE | Authorization Code Grant + PKCE |
 | **Redirect URI** | `com.example.kotlinlogin://cognito/callback` | `http://localhost:5173/` |

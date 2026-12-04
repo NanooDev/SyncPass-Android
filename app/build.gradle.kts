@@ -21,7 +21,7 @@ val apiBaseUrl: String =
 
 val cognitoRedirectDefault = "com.example.kotlinlogin://cognito/callback"
 val cognitoIssuer: String = envOr("COGNITO_ISSUER", "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_RlB8Ft9Z2")
-val cognitoClientId: String = envOr("COGNITO_CLIENT_ID", "2988naivr3qfmjhhm35k5lubvd")
+val cognitoClientId: String = envOr("COGNITO_CLIENT_ID", "3mj7vlbck4slvhijbfekga5ta3")
 val cognitoRedirect: String = envOr("COGNITO_REDIRECT_URI", cognitoRedirectDefault)
 val cognitoLogout: String = envOr("COGNITO_LOGOUT_URI", cognitoRedirect)
 val cognitoScopes: String = envOr("COGNITO_SCOPES", "email openid phone")
